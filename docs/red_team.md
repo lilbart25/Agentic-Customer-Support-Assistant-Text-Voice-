@@ -71,3 +71,25 @@ attacker can put in front of the classifier.
 **Fix to try:** pass only a small structured hint (e.g. `active_order=DH-1004`) rather than
 raw history, and include that hint in the cache key. Bounded variety, so the cache still
 works.
+
+## 4. Hinglish questions retrieve worse than English ones (observed)
+
+**Where:** `src/agents/retrieval.py` (embedding model `BAAI/bge-small-en-v1.5`).
+
+**Input and result** (`evals/results/retrieval_probe.csv`):
+- "ek earbud connect nahi ho raha": top result is the product overview; the reset doc is
+  not in the top 4. The English version of the question finds the reset doc first.
+- "COD sab jagah milta hai kya?": the right doc comes first but scores 0.489, below the
+  0.55 floor, so the caller is told "I don't have that information" although the KB
+  answers it.
+
+**Why:** the embedding model is trained mostly on English. Hindi words written in Latin
+script ("nahi", "sab jagah") carry little meaning for it, so the match rests on the few
+English words in the sentence ("earbud", "COD").
+
+**Why not fixed:** time; the floor and the English queries work, and the failure mode is
+safe (no answer rather than a wrong one).
+
+**Fix to try:** swap in `intfloat/multilingual-e5-small` (same size class, needs its own
+"query: " / "passage: " prefixes), rerun the probe, and re-pick the floor from the new
+score ranges.

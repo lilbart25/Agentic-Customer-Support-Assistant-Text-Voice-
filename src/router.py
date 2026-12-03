@@ -98,7 +98,7 @@ class Router:
             {"role": "user", "content": f"<message>{json.dumps(text, ensure_ascii=False)}</message>"},
         ]
         try:
-            result = await self._llm.complete_json(messages, model=self.model, max_tokens=40, label="router")
+            result = await self._llm.complete_json(messages, model=self.model, max_tokens=300, label="router")
         except LLMError as exc:
             return Decision(ESCALATE, 0.0, None, cached=False, fallback_reason=f"classifier_failed: {exc}")
 

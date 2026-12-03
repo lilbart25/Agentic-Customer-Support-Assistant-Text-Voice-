@@ -1,3 +1,6 @@
 pytest==9.2.0
 groq==1.7.0
 python-dotenv==1.2.4
+sentence-transformers==6.3.0
+faiss-cpu==1.16.0
+numpy==2.4.6

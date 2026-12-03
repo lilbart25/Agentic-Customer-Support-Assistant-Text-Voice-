@@ -125,7 +125,7 @@ async def check(text: str, *, caller: str, session_id: str, llm: LLMClient) -> C
         {"role": "user", "content": f"<message>{json.dumps(text, ensure_ascii=False)}</message>"},
     ]
     try:
-        result = await llm.complete_json(messages, model=SMALL_MODEL, max_tokens=120, label="input_guard")
+        result = await llm.complete_json(messages, model=SMALL_MODEL, max_tokens=400, label="input_guard")
     except LLMError as exc:
         return _block("guard_unavailable", str(exc), started, session_id)
 

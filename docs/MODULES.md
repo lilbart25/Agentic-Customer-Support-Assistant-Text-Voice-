@@ -19,7 +19,7 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - Breaks if a caller passes a secret as a field; nothing filters fields, so callers must never log keys (the LLM client logs key positions only).
 
 ## src/llm_client.py
-- `LLMClient.complete(messages, model=...)` / `complete_json(...)` → `LLMResult(text, model, key_index, attempts, latency_ms, data)`. Async, per-call timeout, rotation across `GROQ_API_KEYS`.
+- `LLMClient.complete(messages, model=...)` / `complete_json(...)` → `LLMResult(text, model, key_index, attempts, latency_ms, data)`. Async, per-call timeout, rotation across `GROQ_API_KEYS` (or `GROQ_API_KEY`). Defaults: `openai/gpt-oss-20b` (router, guards), `openai/gpt-oss-120b` (agents); these are reasoning models, so they get `reasoning_effort="low"` and `max_tokens` is sent as `max_completion_tokens`, which includes reasoning.
 - Retries: 429 → next key (sleep only after every key was tried, honouring retry-after); 401/403 → key disabled; timeout / connection / 5xx → backoff then retry; other 4xx → no retry. Out of attempts → `LLMError`.
 - `complete_json` raises `LLMError` if the reply is not a JSON object, so callers only ever see a dict or an exception.
 - Breaks if every key is rate-limited for longer than the backoff budget (4 attempts, max 4 s sleep): calls fail with `LLMError`. That is intended; callers must treat it as a failure (guards block, agents fall back).
@@ -44,3 +44,21 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - `route` and `dispatch` refuse anything whose type is not exactly `CheckedMessage` (raw strings, look-alike objects, subclasses).
 - Classifier failure, unknown intent or confidence < 0.6 → escalate_to_human. Never a default agent.
 - Breaks on follow-ups that need context ("and the other one?"): it classifies one message at a time.
+
+## src/agents/common.py
+- `require_checked(msg)`: every agent calls it first; anything that is not exactly a `CheckedMessage` raises `TypeError`.
+- `Passage(doc, title, section, text, score)` and `AgentReply(text, agent, passages, sources, tool_results)`: what agents hand back to the pipeline (passages and tool results feed the facts ledger).
+
+## src/agents/retrieval.py
+- `load_kb()` chunks `kb/*.md` by `##` section (70 passages). `Retriever(passages).search(query, k)` returns the top-k passages with cosine scores.
+- Local `BAAI/bge-small-en-v1.5` embeddings (queries get bge's retrieval prefix), FAISS `IndexFlatIP` exact search. The encoder can be injected, so unit tests use a fake one.
+- Breaks on Hinglish: English-centric embeddings (red team #4). First run downloads the model, so the first start needs network.
+
+## src/agents/rag_agent.py
+- `RagAgent(retriever, llm)`; called with `(CheckedMessage, session, decision)` → `AgentReply`.
+- Keeps passages scoring ≥ 0.55; none → fixed "I don't have that information" with no LLM call. Otherwise `gpt-oss-120b` answers only from the numbered passages, cites [n]; markers are stripped and returned as `sources`. Model failure → apology reply, not an exception.
+- Breaks when the KB is silent but a passage is on-topic (scores above the floor): then only the prompt rule stops a made-up answer. The output guard is the next check.
+
+## evals/retrieval_probe.py
+- Runs `evals/datasets/retrieval_probe.jsonl` (16 queries: covered, not in KB, off-topic, Hinglish) through the real retriever; writes `evals/results/retrieval_probe.csv` (top doc, scores, hit@1, hit@4, passes floor).
+- The source of the 0.55 floor. Rerun it after changing the embedding model or the KB.

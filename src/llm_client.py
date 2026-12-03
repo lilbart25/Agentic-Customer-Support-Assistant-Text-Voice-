@@ -29,8 +29,14 @@ from src.log import log_event
 
 load_dotenv()
 
-SMALL_MODEL = os.getenv("GROQ_SMALL_MODEL", "llama-3.1-8b-instant")
-LARGE_MODEL = os.getenv("GROQ_LARGE_MODEL", "llama-3.3-70b-versatile")
+SMALL_MODEL = os.getenv("GROQ_SMALL_MODEL", "openai/gpt-oss-20b")
+LARGE_MODEL = os.getenv("GROQ_LARGE_MODEL", "openai/gpt-oss-120b")
+
+# gpt-oss models reason before answering. Reasoning tokens count against the completion
+# budget, so callers' max_tokens must leave room for them. "low" keeps latency down for
+# narrow classification tasks.
+REASONING_PREFIXES = ("openai/gpt-oss",)
+DEFAULT_REASONING_EFFORT = "low"
 
 RETRYABLE = (groq.APIConnectionError, groq.InternalServerError)  # timeout is a connection error
 KEY_REJECTED = (groq.AuthenticationError, groq.PermissionDeniedError)
@@ -76,7 +82,8 @@ class LLMClient:
 
     @classmethod
     def from_env(cls, **kwargs) -> "LLMClient":
-        raw = os.getenv("GROQ_API_KEYS", "")
+        # GROQ_API_KEY (the SDK's usual name) is accepted too; both may hold a comma list.
+        raw = os.getenv("GROQ_API_KEYS") or os.getenv("GROQ_API_KEY", "")
         keys = [k.strip() for k in raw.split(",") if k.strip()]
         return cls(keys, **kwargs)
 
@@ -112,6 +119,7 @@ class LLMClient:
         temperature: float = 0.0,
         json_mode: bool = False,
         max_tokens: int | None = None,
+        reasoning_effort: str | None = None,
         timeout: float | None = None,
         label: str = "",
     ) -> LLMResult:
@@ -124,7 +132,9 @@ class LLMClient:
         if json_mode:
             request["response_format"] = {"type": "json_object"}
         if max_tokens is not None:
-            request["max_tokens"] = max_tokens
+            request["max_completion_tokens"] = max_tokens  # includes reasoning tokens
+        if model.startswith(REASONING_PREFIXES):
+            request["reasoning_effort"] = reasoning_effort or DEFAULT_REASONING_EFFORT
 
         last_error = "none"
         for attempt in range(1, self.max_attempts + 1):

@@ -103,6 +103,16 @@ def test_per_call_timeout_is_passed_through():
     assert fake.calls[0][1]["timeout"] == 2.0
 
 
+def test_reasoning_models_get_low_effort_and_a_completion_budget():
+    client, fake, _ = make_client({KEY_A: ["ok", "ok"], KEY_B: []})
+    run(client.complete(MSG, model="openai/gpt-oss-20b", max_tokens=300))
+    run(client.complete(MSG, model="some-other-model"))
+    reasoning_call, other_call = fake.calls[0][1], fake.calls[1][1]
+    assert reasoning_call["reasoning_effort"] == "low"
+    assert reasoning_call["max_completion_tokens"] == 300
+    assert "reasoning_effort" not in other_call
+
+
 def test_no_keys_is_a_config_error():
     with pytest.raises(ValueError):
         LLMClient([])

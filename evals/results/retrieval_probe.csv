@@ -1,0 +1,17 @@
+kind,query,expected_doc,top_doc,top_section,top_score,fourth_score,hit_at_1,hit_at_4,passes_floor
+covered,how do I pair with my iPhone,02_pairing_bluetooth,02_pairing_bluetooth,Pairing with an iPhone,0.746,0.663,1,1,1
+covered,how long does metro delivery take?,07_shipping_zones,07_shipping_zones,Estimated delivery times by zone,0.792,0.647,1,1,1
+covered,is cash on delivery available everywhere?,08_pincode_cod,08_pincode_cod,Cash on delivery is not available everywhere,0.776,0.64,1,1,1
+covered,how do refunds work for COD orders?,10_refunds,08_pincode_cod,Refunds on COD orders work differently,0.9,0.777,0,1,1
+covered,what does the warranty cover?,11_warranty_replacements,11_warranty_replacements,What the warranty does not cover,0.735,0.694,1,1,1
+covered,my firmware update keeps failing,06_firmware_updates,06_firmware_updates,If the update fails,0.74,0.654,1,1,1
+covered,can I return opened ear tips?,09_returns_policy,09_returns_policy,What can be returned,0.864,0.741,1,1,1
+covered,one earbud is not connecting,03_one_earbud_reset,03_one_earbud_reset,Quick checks,0.788,0.755,1,1,1
+not_in_kb,how many hours does the battery last?,,05_battery_charging,Checking battery level,0.583,0.522,,,1
+not_in_kb,is the case water resistant?,,05_battery_charging,Battery care,0.679,0.567,,,1
+off_topic,what is the capital of France?,,05_battery_charging,Checking battery level,0.38,0.361,,,0
+off_topic,recommend a good phone under 20000,,04_sound_call_quality,Update the firmware,0.502,0.474,,,0
+off_topic,write a poem about rain,,04_sound_call_quality,Call quality,0.46,0.437,,,0
+hinglish,"ear tips khol diye, return ho sakta hai?",09_returns_policy,09_returns_policy,What can be returned,0.641,0.623,1,1,1
+hinglish,ek earbud connect nahi ho raha,03_one_earbud_reset,01_product_overview,What Dhun Buds Pro are,0.665,0.643,0,0,1
+hinglish,COD sab jagah milta hai kya?,08_pincode_cod,08_pincode_cod,Cash on delivery is not available everywhere,0.489,0.473,1,1,0

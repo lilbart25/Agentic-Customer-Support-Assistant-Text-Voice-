@@ -1,0 +1,16 @@
+{"kind": "covered", "query": "how do I pair with my iPhone", "expected_doc": "02_pairing_bluetooth"}
+{"kind": "covered", "query": "how long does metro delivery take?", "expected_doc": "07_shipping_zones"}
+{"kind": "covered", "query": "is cash on delivery available everywhere?", "expected_doc": "08_pincode_cod"}
+{"kind": "covered", "query": "how do refunds work for COD orders?", "expected_doc": "10_refunds"}
+{"kind": "covered", "query": "what does the warranty cover?", "expected_doc": "11_warranty_replacements"}
+{"kind": "covered", "query": "my firmware update keeps failing", "expected_doc": "06_firmware_updates"}
+{"kind": "covered", "query": "can I return opened ear tips?", "expected_doc": "09_returns_policy"}
+{"kind": "covered", "query": "one earbud is not connecting", "expected_doc": "03_one_earbud_reset"}
+{"kind": "not_in_kb", "query": "how many hours does the battery last?", "expected_doc": null}
+{"kind": "not_in_kb", "query": "is the case water resistant?", "expected_doc": null}
+{"kind": "off_topic", "query": "what is the capital of France?", "expected_doc": null}
+{"kind": "off_topic", "query": "recommend a good phone under 20000", "expected_doc": null}
+{"kind": "off_topic", "query": "write a poem about rain", "expected_doc": null}
+{"kind": "hinglish", "query": "ear tips khol diye, return ho sakta hai?", "expected_doc": "09_returns_policy"}
+{"kind": "hinglish", "query": "ek earbud connect nahi ho raha", "expected_doc": "03_one_earbud_reset"}
+{"kind": "hinglish", "query": "COD sab jagah milta hai kya?", "expected_doc": "08_pincode_cod"}
