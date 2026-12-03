@@ -14,7 +14,8 @@ from __future__ import annotations
 import json
 import re
 
-from src.agents.common import AgentReply, Passage, require_checked
+from src.agents.common import require_checked
+from src.models import AgentReply, Passage
 from src.agents.retrieval import Retriever
 from src.llm_client import LARGE_MODEL, LLMClient, LLMError
 from src.log import log_event

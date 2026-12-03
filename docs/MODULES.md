@@ -45,9 +45,12 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - Classifier failure, unknown intent or confidence < 0.6 → escalate_to_human. Never a default agent.
 - Breaks on follow-ups that need context ("and the other one?"): it classifies one message at a time.
 
+## src/models.py
+- Plain data types shared across modules: `Passage(doc, title, section, text, score)` and `AgentReply(text, agent, passages, sources, tool_results)`.
+- Lives outside `src/agents/` so the ledger and guards can use them without importing agent modules.
+
 ## src/agents/common.py
 - `require_checked(msg)`: every agent calls it first; anything that is not exactly a `CheckedMessage` raises `TypeError`.
-- `Passage(doc, title, section, text, score)` and `AgentReply(text, agent, passages, sources, tool_results)`: what agents hand back to the pipeline (passages and tool results feed the facts ledger).
 
 ## src/agents/retrieval.py
 - `load_kb()` chunks `kb/*.md` by `##` section (70 passages). `Retriever(passages).search(query, k)` returns the top-k passages with cosine scores.
@@ -62,3 +65,20 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 ## evals/retrieval_probe.py
 - Runs `evals/datasets/retrieval_probe.jsonl` (16 queries: covered, not in KB, off-topic, Hinglish) through the real retriever; writes `evals/results/retrieval_probe.csv` (top doc, scores, hit@1, hit@4, passes floor).
 - The source of the 0.55 floor. Rerun it after changing the embedding model or the KB.
+
+## src/tools/orders.py
+- `get_order_status(order_id, caller=)` and `check_return_eligibility(order_id, caller=, today=)` → plain dicts. Errors are dicts too (`invalid_order_id`, `not_found_for_caller`), never exceptions.
+- Read-only by construction (SQLite `mode=ro`). Ownership is part of the SQL query; a missing order and someone else's order look identical.
+- Unknown is `None`: `eta_date` only when the courier confirmed it, `refund_amount` only when a refund was issued; eligibility always has `refund_amount: None` and `refund_amount_status: decided_after_inspection`.
+- Breaks if the DB is stale (seed relative dates) or if `today` is wrong: the 7-day window is computed from it.
+
+## src/facts.py
+- `FactsLedger`: this turn's confirmed facts. `add_tool_result(tool, result)` records typed facts keyed by order (`status`, `eta_date`, `refund_amount`, `eligibility`, ...); `add_passages()` records KB text separately. `get(order_id, kind)` is what the output guard asks.
+- `None` is never recorded, so absence = not confirmed. Failed lookups go to `lookups_failed` and confirm nothing. A KB number cannot become an order fact.
+- Breaks if a tool result is added under the wrong order_id; the ledger trusts the `order_id` in the tool's own result, which comes from the DB row.
+
+## src/agents/tool_agent.py
+- `ToolAgent()`; called with `(CheckedMessage, session, decision)` → `AgentReply` with `tool_results` = [(tool name, result dict)].
+- LangChain `create_agent` + `ChatGroq(gpt-oss-120b)` with two tools built per turn, the caller's phone bound in by code. Tool dicts come back via `ToolMessage.artifact`.
+- Failure handling: API error / runaway loop / 20 s timeout → next key; when every key is rate-limited, wait `retry-after` (max 6 s) and try once more; then an apology reply. Never raises to the caller.
+- Breaks under sustained load: our keys share one 8,000 tokens/minute quota on gpt-oss-120b, which a handful of turns can use up.

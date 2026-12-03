@@ -42,6 +42,12 @@ RETRYABLE = (groq.APIConnectionError, groq.InternalServerError)  # timeout is a 
 KEY_REJECTED = (groq.AuthenticationError, groq.PermissionDeniedError)
 
 
+def load_keys() -> list[str]:
+    """Keys from GROQ_API_KEYS, or GROQ_API_KEY (the SDK's usual name). Either may be a comma list."""
+    raw = os.getenv("GROQ_API_KEYS") or os.getenv("GROQ_API_KEY", "")
+    return [k.strip() for k in raw.split(",") if k.strip()]
+
+
 class LLMError(Exception):
     """The call failed for good: attempts exhausted, no usable key, or bad output."""
 
@@ -82,10 +88,7 @@ class LLMClient:
 
     @classmethod
     def from_env(cls, **kwargs) -> "LLMClient":
-        # GROQ_API_KEY (the SDK's usual name) is accepted too; both may hold a comma list.
-        raw = os.getenv("GROQ_API_KEYS") or os.getenv("GROQ_API_KEY", "")
-        keys = [k.strip() for k in raw.split(",") if k.strip()]
-        return cls(keys, **kwargs)
+        return cls(load_keys(), **kwargs)
 
     def __repr__(self) -> str:
         return f"LLMClient(keys={len(self._clients)}, disabled={len(self._disabled)})"
@@ -152,7 +155,7 @@ class LLMClient:
                 self._rotate()
                 delay = 0.0
                 if attempt % max(self.active_keys, 1) == 0:  # every key has had a go
-                    delay = self._backoff(attempt, _retry_after(exc))
+                    delay = self._backoff(attempt, retry_after_seconds(exc))
                 log_event("llm_retry", label=label, key=idx + 1, attempt=attempt,
                           error=last_error, sleep_s=delay)
                 if delay:
@@ -193,7 +196,7 @@ class LLMClient:
         return result
 
 
-def _retry_after(exc: groq.RateLimitError) -> float | None:
+def retry_after_seconds(exc: groq.RateLimitError) -> float | None:
     value = exc.response.headers.get("retry-after")
     try:
         return float(value) if value is not None else None

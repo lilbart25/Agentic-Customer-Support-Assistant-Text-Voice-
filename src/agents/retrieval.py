@@ -16,7 +16,7 @@ from pathlib import Path
 import faiss
 import numpy as np
 
-from src.agents.common import Passage
+from src.models import Passage
 
 KB_DIR = Path(__file__).resolve().parents[2] / "kb"
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"

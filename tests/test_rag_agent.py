@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from src.agents.common import AgentReply, Passage
+from src.models import AgentReply, Passage
 from src.agents.rag_agent import NO_INFO, UNAVAILABLE, RagAgent, extract_citations
 from src.agents.retrieval import Retriever, chunk_markdown, load_kb
 from tests.fakes import checked, scripted_llm, timed_out

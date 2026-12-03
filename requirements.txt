@@ -4,3 +4,5 @@ python-dotenv==1.2.4
 sentence-transformers==6.3.0
 faiss-cpu==1.16.0
 numpy==2.4.6
+langchain==1.5.2
+langchain-groq==1.2.1

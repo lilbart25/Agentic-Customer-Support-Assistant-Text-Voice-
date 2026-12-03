@@ -166,3 +166,45 @@ confidence carries little signal and the 0.6 threshold will rarely fire. Needs t
   jagah milta hai kya?" found the right doc at 0.489, below the floor, so the caller gets
   "I don't have that information" for something the KB covers. Not fixed yet; the fix to
   try is `intfloat/multilingual-e5-small`, rerunning the same probe.
+
+## 2026-12-04 01:26 — Tool agent, order tools and facts ledger
+
+- Tool agent: LangChain `create_agent` with `ChatGroq` (native function calling) rather
+  than our own text ReAct loop. Arguments arrive schema-shaped, so there is nothing to
+  parse out of free text, and it uses fewer tokens. Cost: the loop is hidden, so every
+  tool result is read back from the returned messages afterwards. `create_agent` runs on
+  LangGraph internally; we don't build anything with LangGraph ourselves.
+- Tools return `(json text, dict)` (`response_format="content_and_artifact"`). The model
+  sees the text; the ledger reads the dict from `ToolMessage.artifact`, so facts are
+  never re-parsed from text the model could have influenced.
+- The caller's phone number is bound into the tools by our code each turn. The model only
+  passes an order_id. "Not found" and "belongs to someone else" return the same error, so
+  the tool does not confirm which order IDs exist (ownership-spoof case).
+- The orders DB is opened with SQLite `mode=ro`. "Tools are read-only" is enforced by the
+  connection, not just by the absence of write code. Tested: an UPDATE raises.
+- Return window: "within 7 days from delivery" read as day 7 inclusive, day 8 out.
+  Unopened delivered orders list ear tips as returnable; opened tips make it partial.
+- Retrying a failed agent run repeats any tool calls it made. Safe only because the tools
+  read; if a write tool is ever added (e.g. cancel), this retry rule must change.
+- Shared data types (`Passage`, `AgentReply`) moved from `src/agents/common.py` to
+  `src/models.py`. The ledger needed `Passage`, and importing it from `src/agents/` would
+  have broken the rule that only the pipeline imports agent modules.
+- Ledger: unknown values (None) are not recorded at all, so "no fact" always means "not
+  confirmed". Failed lookups are kept in a separate list and confirm nothing.
+
+## 2026-12-04 01:26 — Rate limits: our two keys share one quota
+
+During the live tool-agent check, one question failed with "can't check your order right
+now": both attempts hit 429 on `gpt-oss-120b` (8,000 tokens per minute on this tier). A
+run of 11 tool-agent questions plus their guard calls was enough to reach the limit.
+
+Checked whether rotating keys helps: after one call on each key, the second key's
+`x-ratelimit-remaining-tokens` had dropped by both calls, so the two keys draw from the
+same organisation's bucket. Rotation between them adds no capacity. It still helps with
+a revoked or invalid key, which is why it stays. Real extra capacity needs a key from a
+second Groq account.
+
+Change: the tool agent previously tried each key once and gave up. Now, when every key is
+rate-limited, it waits for Groq's `retry-after` (capped at 6 s) and tries once more. Rerun
+after the change: all 11 answers correct, no rate limit hit, so the wait path is only
+covered by unit tests so far, not by a live run.
