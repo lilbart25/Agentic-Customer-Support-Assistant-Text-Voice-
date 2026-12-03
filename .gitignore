@@ -1,0 +1,20 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# generated data (rebuilt by scripts, dates are relative to the run)
+data/orders.sqlite
+*.sqlite-journal
+.cache/
+
+# audio scratch
+audio/tmp/
+
+# local working files, not part of the submission
+temp/
+docs/brief.pdf
