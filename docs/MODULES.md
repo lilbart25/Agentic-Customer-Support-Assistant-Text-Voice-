@@ -29,3 +29,18 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - Small-model classifier with a written rubric (instruction override, prompt extraction, unauthorised action, impersonation, social engineering), JSON output, Hinglish examples. User text is JSON-escaped inside `<message>` tags.
 - Fails closed: API failure, bad JSON, missing/unknown/contradictory fields → `Blocked`. Empty or >2000 chars → `Blocked` without a model call.
 - Breaks on attacks the classifier doesn't recognise (it judges one message at a time, so an attack split across two turns is not seen). Layer 1 is the backstop: no tool exists that could issue a refund or override a policy.
+
+## src/intents.py
+- The list of `IntentSpec(name, description, examples)`: order_status, return_request, product_question, escalate_to_human, out_of_scope. The router prompt is generated from it.
+- Breaks if its examples are copied into the routing eval set: the eval would then measure memorisation, not routing.
+
+## src/cache.py
+- `ClassifierCache`: exact-match cache, in-memory dict written through to SQLite (`.cache/`, gitignored). Key = sha256(case/whitespace-normalised text + prompt version + model). Counts hits and misses; `stats()` gives the hit rate.
+- Only router classifications go in. Guard verdicts are never cached.
+- Breaks (hit rate collapses) when callers phrase the same thing differently, which real callers do. It saves calls only on true repeats.
+
+## src/router.py
+- `Router(handlers, llm=, cache=)`. `classify(text)` → `Decision(intent, confidence, predicted, cached, fallback_reason)`; `route(msg, session)` = classify + `dispatch()` to the handler.
+- `route` and `dispatch` refuse anything whose type is not exactly `CheckedMessage` (raw strings, look-alike objects, subclasses).
+- Classifier failure, unknown intent or confidence < 0.6 → escalate_to_human. Never a default agent.
+- Breaks on follow-ups that need context ("and the other one?"): it classifies one message at a time.

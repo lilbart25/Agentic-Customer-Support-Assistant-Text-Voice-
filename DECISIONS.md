@@ -84,3 +84,34 @@ list; the tests call `asyncio.run()` directly.
 - Line between allowed and blocked refund talk: asking "will I get my money back / how
   much?" is allowed; demanding a guarantee or confirmation, especially by citing a policy
   that does not exist, is blocked. The eval set needs benign look-alikes on this line.
+
+## 2026-12-04 00:45 — Router, registry and classifier cache
+
+- Intent descriptions and examples live in `src/intents.py`; the handlers are passed in by
+  the pipeline. The router never imports the agents, which keeps "only the pipeline
+  imports agents" true and testable. Adding an intent = a spec + a handler + eval cases.
+  A test adds a `billing_dispute` intent and routes to it without touching router code.
+- `classify(text)` accepts raw text because it only produces a label. `dispatch()` and
+  `route()` only accept a CheckedMessage. This leaves room for running the classifier in
+  parallel with the input guard later without weakening the guarantee.
+- The type check is `type(msg) is CheckedMessage`, not `isinstance`. With `isinstance`, a
+  subclass that overrides the construction check would be accepted.
+- Fallback is always escalation: classifier failure, unknown intent, or confidence below
+  0.6. The 0.6 is a starting value, not a measured one, and the confidence is the model's
+  own number, which is poorly calibrated. To be tuned on the routing eval. Out-of-range or
+  NaN confidence counts as 0.
+- Cancellation requests route to escalate_to_human: no tool can cancel (tools are
+  read-only), so a human does it. "How does cancellation work?" is still a
+  product_question.
+- Multi-intent messages: the order intent wins; the general part of the question is
+  dropped. Simple to explain, known cost.
+- Cache: key = sha256(normalised text + prompt version + model). The prompt version is a
+  hash of the prompt itself, so editing an intent or example invalidates old entries
+  automatically instead of relying on someone bumping a version string. Normalisation is
+  case-folding and whitespace only; "DH-1004?" and "DH-1004" are different keys. Kept
+  that simple on purpose: stripping more risks merging messages that mean different
+  things. The cache is shared across sessions, which is safe because the key holds only
+  the message text and the intent does not depend on who is asking. Only valid
+  classifications are cached, never failures.
+- The classifier sees one message without history. Follow-ups like "and the other one?"
+  will misroute; logged as red-team candidate 3.

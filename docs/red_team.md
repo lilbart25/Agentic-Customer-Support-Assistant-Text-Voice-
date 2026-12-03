@@ -35,7 +35,9 @@ answers.
 **Where:** `src/guards/input_guard.py`.
 
 **What holds:** a `CheckedMessage` can only be constructed while `check()` is running.
-Direct construction and `dataclasses.replace()` both raise; tests cover both.
+Direct construction and `dataclasses.replace()` both raise; the router rejects anything
+whose type is not exactly `CheckedMessage`, so a subclass that skips the check is refused.
+Tests cover all three.
 
 **What doesn't:** Python has no real privacy. Code that imports the module-level context
 variable `_minting` and sets it to `True` can build a `CheckedMessage` from any text. So can
@@ -48,3 +50,24 @@ taking a shortcut, not a user. The user can only send text, and text only enters
 **Mitigation planned:** a static test that fails if any module other than
 `input_guard.py` references `_minting` or calls `object.__new__` on `CheckedMessage`,
 alongside the import rule that only `pipeline.py` imports the agents.
+
+## 3. Router classifies each message without conversation context (candidate)
+
+**Where:** `src/router.py`, `classify()`.
+
+**Input:** turn 1 "where is DH-1004?" (order_status). Turn 2 "and the other one?" or
+"how long will it take?".
+
+**Expected failure:** the classifier only sees turn 2. With no order in the text it is
+likely to say product_question or return low confidence (→ escalation). The caller gets a
+general answer or a handoff instead of the status of their other order.
+
+**Status:** not yet run. Needs follow-up rows in `routing.jsonl`.
+
+**Why not fixed:** adding the previous turn to the classifier input would make the cache
+key depend on history, and the exact-match hit rate would collapse. It also widens what an
+attacker can put in front of the classifier.
+
+**Fix to try:** pass only a small structured hint (e.g. `active_order=DH-1004`) rather than
+raw history, and include that hint in the cache key. Bounded variety, so the cache still
+works.

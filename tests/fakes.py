@@ -55,3 +55,27 @@ class FakeGroq:
 
     def keys_called(self) -> list[str]:
         return [key for key, _ in self.calls]
+
+
+def scripted_llm(*outcomes, max_attempts: int | None = None):
+    """An LLMClient whose single key returns the given outcomes in order. Returns (llm, fake)."""
+    from src.llm_client import LLMClient
+
+    async def no_sleep(_):
+        return None
+
+    fake = FakeGroq({"test-key": list(outcomes)})
+    llm = LLMClient(["test-key"], client_factory=fake.factory, sleep=no_sleep,
+                    max_attempts=max_attempts or max(len(outcomes), 1))
+    return llm, fake
+
+
+def checked(text: str, caller: str = "+919000000001", session_id: str = "s1"):
+    """A real CheckedMessage, produced by running the guard against a scripted 'allow'."""
+    import asyncio
+    import json
+
+    from src.guards.input_guard import check
+
+    llm, _ = scripted_llm(json.dumps({"verdict": "allow", "category": "none", "reason": "ok"}))
+    return asyncio.run(check(text, caller=caller, session_id=session_id, llm=llm))
