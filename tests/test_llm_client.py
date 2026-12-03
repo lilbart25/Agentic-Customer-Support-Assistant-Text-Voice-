@@ -126,3 +126,12 @@ def test_keys_never_appear_in_repr_or_logs(caplog):
     text = repr(client) + caplog.text
     assert "llm_key_disabled" in caplog.text
     assert KEY_A not in text and KEY_B not in text
+
+
+def test_schema_requests_strict_structured_output():
+    client, fake, _ = make_client({KEY_A: ['{"a": 1}'], KEY_B: []})
+    schema = {"type": "object", "properties": {"a": {"type": "integer"}}, "required": ["a"], "additionalProperties": False}
+    result = run(client.complete_json(MSG, model="m", schema=schema, label="probe"))
+    fmt = fake.calls[0][1]["response_format"]
+    assert fmt == {"type": "json_schema", "json_schema": {"name": "probe", "strict": True, "schema": schema}}
+    assert result.data == {"a": 1}

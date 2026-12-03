@@ -19,7 +19,8 @@ from src.models import Passage
 
 # The claim types the output guard checks, and the tool fields that can confirm them.
 ORDER_FACT_KINDS = ("status", "eta_date", "delivered_on", "refund_status", "refund_amount",
-                    "payment_mode", "eligibility", "refund_method")
+                    "payment_mode", "eligibility", "refund_method", "window_days",
+                    "days_since_delivery")
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,10 @@ class FactsLedger:
 
     def order_facts(self, order_id: str) -> dict[str, Any]:
         return {kind: f.value for (oid, kind), f in self._order_facts.items() if oid == order_id}
+
+    def all_values(self) -> list[Any]:
+        """Every confirmed tool value, any order. Used to check numbers in general statements."""
+        return [f.value for f in self._order_facts.values()]
 
     @property
     def passages(self) -> list[Passage]:

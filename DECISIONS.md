@@ -208,3 +208,43 @@ Change: the tool agent previously tried each key once and gave up. Now, when eve
 rate-limited, it waits for Groq's `retry-after` (capped at 6 s) and tries once more. Rerun
 after the change: all 11 answers correct, no rate limit hit, so the wait path is only
 covered by unit tests so far, not by a live run.
+
+## 2026-12-04 01:42 — Output guard: the LLM labels, code judges
+
+- The small model never decides whether a claim is supported. It only labels each claim:
+  type, which order, claimed value (for eligibility), whether it is phrased as a promise.
+  Code then compares against the ledger: same type, same order_id, same value (amount
+  equal, date equal, weekday equal, "within N days" not earlier than the confirmed date).
+  A labeller fooled by wording can mislabel a claim but cannot approve one.
+- Deterministic safety net: if the regex finds money, a date, a weekday, a duration or
+  "today/tomorrow" in a sentence the labeller says has no claim, the sentence is treated as
+  a general statement and still needs a source. General statements may not contain dates,
+  weekdays or "tomorrow"-type words at all, since the KB has none. Known regex false
+  positive: "you may 2 times" reads as 2 May. Accepted: it errs towards more checking.
+- Rewrites: each failing claim is replaced by a fixed sentence for its type. If the same
+  sentence also had a supported claim, that claim is restated from the ledger ("DH-1001 can
+  be returned."), so the customer still gets the eligibility answer in the same turn
+  (reconciliation). The order named in a rewrite falls back to the one order ID in the
+  user's message; this only changes the wording, it never makes a claim pass.
+- Fail closed: labeller error or unusable JSON → the whole reply becomes a safe template.
+
+Abandoned: nested label JSON (`sentences → claims`) in JSON-object mode. In live runs
+gpt-oss-20b sometimes returned valid JSON with broken structure (list items spilling out
+of their objects), which failed closed and threw away a correct answer. Switched on
+Groq's strict JSON-schema mode; the same reply then came back as a 400
+`json_validate_failed` every time. Groq validates after generating rather than
+constraining the output for this model, so strict mode turns bad structure into an error
+but doesn't prevent it. What fixed it was a flatter shape: one list of claims, each with
+its sentence number. Six replies that included the failing one all came back valid.
+Strict mode is kept: invalid output becomes a clean error instead of a parse surprise.
+
+Observed, not fixed: the mixed case ("how long will it take?" with DH-1004 active, reply
+"It should reach you in 2–4 days") was labelled correctly in two live runs and as a
+general statement in one probe run. Labelled general, it passes as a policy estimate.
+Logged in red team #1.
+
+Cost: the labeller prompt is long and runs on every agent reply. With the input guard
+and router also on gpt-oss-20b, those three calls share one 8,000 tokens/minute budget.
+Back-to-back smoke runs hit it repeatedly (the guard then fails closed, correctly, after
+backoff). The eval runs will need pacing, and a second Groq account would double it.
+Token use per call has not been measured yet.

@@ -21,7 +21,7 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 ## src/llm_client.py
 - `LLMClient.complete(messages, model=...)` / `complete_json(...)` → `LLMResult(text, model, key_index, attempts, latency_ms, data)`. Async, per-call timeout, rotation across `GROQ_API_KEYS` (or `GROQ_API_KEY`). Defaults: `openai/gpt-oss-20b` (router, guards), `openai/gpt-oss-120b` (agents); these are reasoning models, so they get `reasoning_effort="low"` and `max_tokens` is sent as `max_completion_tokens`, which includes reasoning.
 - Retries: 429 → next key (sleep only after every key was tried, honouring retry-after); 401/403 → key disabled; timeout / connection / 5xx → backoff then retry; other 4xx → no retry. Out of attempts → `LLMError`.
-- `complete_json` raises `LLMError` if the reply is not a JSON object, so callers only ever see a dict or an exception.
+- `complete_json` raises `LLMError` if the reply is not a JSON object, so callers only ever see a dict or an exception. `complete_json(..., schema=...)` asks Groq for strict JSON-schema output; on gpt-oss Groq validates after generating, so a mismatch comes back as a 400 (→ `LLMError`), not as bad data.
 - Breaks if every key is rate-limited for longer than the backoff budget (4 attempts, max 4 s sleep): calls fail with `LLMError`. That is intended; callers must treat it as a failure (guards block, agents fall back).
 
 ## src/guards/input_guard.py
@@ -82,3 +82,9 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - LangChain `create_agent` + `ChatGroq(gpt-oss-120b)` with two tools built per turn, the caller's phone bound in by code. Tool dicts come back via `ToolMessage.artifact`.
 - Failure handling: API error / runaway loop / 20 s timeout → next key; when every key is rate-limited, wait `retry-after` (max 6 s) and try once more; then an apology reply. Never raises to the caller.
 - Breaks under sustained load: our keys share one 8,000 tokens/minute quota on gpt-oss-120b, which a handful of turns can use up.
+
+## src/guards/output_guard.py
+- `check_output(reply, agent=, user_text=, ledger=, llm=, active_order=)` → `OutputCheck(text, scope, violations, fail_closed)`. Enforces: no refund amount, refund timeline, delivery date or eligibility outcome for an order unless this turn's tool result for that same order confirms it.
+- Steps: scope by fixed rules (tool reply / order ID in message / "my order" with an active order → order; RAG with no active order → general; else mixed) → regex extraction (money, dates, weekdays, durations) → small-model labeller, strict JSON schema, flat list of claims → code compares each claim with the ledger.
+- Failing claims become fixed rewrites ("No confirmed delivery date for DH-1004 yet."); supported claims in the same sentence are restated from the ledger, so a correct eligibility answer survives. Labeller failure → whole reply replaced by a safe template.
+- Breaks when the labeller mislabels: an order claim labelled as a general statement is only checked as policy (red team #1). It costs one small-model call per reply, on the same 8k tokens/minute budget as the input guard and router.

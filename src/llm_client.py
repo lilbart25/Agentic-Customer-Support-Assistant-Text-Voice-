@@ -121,6 +121,7 @@ class LLMClient:
         model: str,
         temperature: float = 0.0,
         json_mode: bool = False,
+        json_schema: dict[str, Any] | None = None,
         max_tokens: int | None = None,
         reasoning_effort: str | None = None,
         timeout: float | None = None,
@@ -132,7 +133,11 @@ class LLMClient:
             "temperature": temperature,
             "timeout": timeout or self.timeout,
         }
-        if json_mode:
+        if json_schema is not None:
+            # Strict mode: decoding is constrained to the schema (supported on gpt-oss).
+            request["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": label or "output", "strict": True, "schema": json_schema}}
+        elif json_mode:
             request["response_format"] = {"type": "json_object"}
         if max_tokens is not None:
             request["max_completion_tokens"] = max_tokens  # includes reasoning tokens
@@ -183,9 +188,13 @@ class LLMClient:
         log_event("llm_gave_up", label=label, attempts=self.max_attempts, error=last_error)
         raise LLMError(f"gave up after {self.max_attempts} attempts (last: {last_error})")
 
-    async def complete_json(self, messages: list[dict[str, str]], **kwargs) -> LLMResult:
-        """Like complete(), but the reply must be a JSON object. Anything else is LLMError."""
-        result = await self.complete(messages, json_mode=True, **kwargs)
+    async def complete_json(self, messages: list[dict[str, str]], *, schema: dict[str, Any] | None = None,
+                            **kwargs) -> LLMResult:
+        """Like complete(), but the reply must be a JSON object. Anything else is LLMError.
+
+        With a schema, strict structured output is requested; callers still validate.
+        """
+        result = await self.complete(messages, json_mode=True, json_schema=schema, **kwargs)
         try:
             data = json.loads(result.text)
         except json.JSONDecodeError as exc:

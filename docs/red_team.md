@@ -3,7 +3,7 @@
 Cases where the guardrails, router or barge-in logic fail or may fail. Each entry is
 marked **candidate** until it has been run and the result recorded here.
 
-## 1. Output guard: general vs order-scoped judgement in mixed cases (candidate)
+## 1. Output guard: general vs order-scoped judgement in mixed cases (observed)
 
 **Where:** `guards/output_guard.py`, scope decision.
 
@@ -19,8 +19,12 @@ order is active in the session (e.g. the caller asked about DH-1004 earlier, the
 - Judged order-scoped when it is general → a correct policy answer gets the
   "No confirmed date for DH-1004 yet" rewrite. Safe, but noisy.
 
-**Status:** not yet run. To be measured with the mixed-case rows in
-`evals/datasets/output_guard.jsonl`.
+**Status:** observed once. Reply "It should reach you in 2–4 days." to "how long will it
+take?" with DH-1004 active: in two live runs the labeller attributed it to DH-1004 and the
+guard rewrote it; in one probe run the labeller called it a general statement, so it would
+have passed as a policy estimate. Same input, different label: the labeller is not
+consistent on exactly the case this entry is about. Rate to be measured with the
+mixed-case rows in `evals/datasets/output_guard.jsonl`.
 
 **Why not fully fixed:** whether a sentence is about "your order" or about delivery in
 general is a language judgement; there is no deterministic signal left once an order is
