@@ -29,3 +29,22 @@ active. The deterministic rules shrink the cases that reach the LLM but cannot r
 **Fix to try:** treat every RAG reply as order-scoped while an order is active (always
 rewrite). That removes the judgement at the cost of more rewrites of correct general
 answers.
+
+## 2. CheckedMessage "cannot be forged" is enforced by convention, not by Python (candidate)
+
+**Where:** `src/guards/input_guard.py`.
+
+**What holds:** a `CheckedMessage` can only be constructed while `check()` is running.
+Direct construction and `dataclasses.replace()` both raise; tests cover both.
+
+**What doesn't:** Python has no real privacy. Code that imports the module-level context
+variable `_minting` and sets it to `True` can build a `CheckedMessage` from any text. So can
+`object.__new__` plus `object.__setattr__`.
+
+**Why not fixed:** no in-process Python design closes this; the threat is our own code
+taking a shortcut, not a user. The user can only send text, and text only enters through
+`handle_turn()`.
+
+**Mitigation planned:** a static test that fails if any module other than
+`input_guard.py` references `_minting` or calls `object.__new__` on `CheckedMessage`,
+alongside the import rule that only `pipeline.py` imports the agents.

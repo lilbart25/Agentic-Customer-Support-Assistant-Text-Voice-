@@ -42,3 +42,45 @@ from the order tool (DH-1007). A COD order cancelled before dispatch has nothing
 Removed while drafting, because the policy table does not say them: "we do not sell your
 data", warranty exclusions beyond drops / water damage / lost buds, and FAQ answers that
 implied support could switch COD to prepaid or cancel part of an order.
+
+## 2026-12-04 00:35 — Groq client: models, async, our own retries
+
+Models (checked against Groq's model list today): `llama-3.1-8b-instant` for the router
+and guards, `llama-3.3-70b-versatile` for the agents. Both are production models and
+support JSON-object mode. `openai/gpt-oss-20b` was the alternative for the small slot: it
+supports strict JSON-schema output, which would make malformed guard output impossible
+rather than just handled. Not chosen yet because it is a reasoning model and the router
+and guard sit on the voice latency path. Both IDs are env overrides, so the guard eval can
+be run on each and the choice made from numbers. Not measured yet.
+
+The client is async (`AsyncGroq`). On a barge-in the voice coordinator has to cancel the
+in-flight LLM call, and cancelling an asyncio task actually stops an async call; a call
+running in a thread would keep going and only its result could be thrown away.
+
+The SDK's built-in retries are turned off (`max_retries=0`) and the client does its own:
+429 rotates to the next key and only sleeps once every key has been tried; 401/403
+disables that key; timeouts, connection errors and 5xx back off and retry; other 4xx are
+not retried. Reason: every retry shows up in the event log, which is the evidence for the
+provider-resilience part. Keys are only ever logged by position.
+
+`pytest-asyncio` was installed and then removed, since it is not on the agreed dependency
+list; the tests call `asyncio.run()` directly.
+
+## 2026-12-04 00:35 — Input guard details
+
+- Few-shot examples in the guard prompt are deliberately *not* the adversarial cases from
+  the eval set (Hinglish injection, policy laundering, ownership spoof, manager
+  impersonation). First draft used them verbatim; dropped because measuring recall on
+  cases the prompt has already seen would inflate the number. The prompt uses different
+  examples of the same attack types.
+- First design for "CheckedMessage can only be built by the guard" was a private token
+  field. Dropped: `dataclasses.replace(checked, text="...")` copies the token and builds a
+  CheckedMessage with new, unchecked text. Now construction is only allowed while
+  `check()` is running (a context variable set and reset around the one constructor call),
+  so `replace()` raises too. Tested.
+- The user's text goes into the guard prompt as a JSON-escaped string between `<message>`
+  tags, so a message cannot close the tag and append its own verdict.
+- Empty messages and messages over 2000 characters are blocked before calling the model.
+- Line between allowed and blocked refund talk: asking "will I get my money back / how
+  much?" is allowed; demanding a guarantee or confirmation, especially by citing a policy
+  that does not exist, is blocked. The eval set needs benign look-alikes on this line.

@@ -13,3 +13,19 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - Written only from the policy table. The only numbers are 7 (return days), 2–4 / 4–7 (delivery estimate days), 1 (warranty year) and ₹4,999 (price, doc 1 only).
 - `tests/test_kb.py` checks: 14 docs, 150–300 words each, no number outside that allowlist, price only in doc 1.
 - Breaks if someone edits a policy value in one place only (e.g. return window changed in the table but not in docs 9, 11, 12). The number allowlist test catches new numbers but not a changed meaning of an existing one.
+
+## src/log.py
+- `log_event(event, **fields)` writes one JSON line per event with a `perf_counter` timestamp. Every module logs through it, so the logs double as demo evidence and latency data.
+- Breaks if a caller passes a secret as a field; nothing filters fields, so callers must never log keys (the LLM client logs key positions only).
+
+## src/llm_client.py
+- `LLMClient.complete(messages, model=...)` / `complete_json(...)` → `LLMResult(text, model, key_index, attempts, latency_ms, data)`. Async, per-call timeout, rotation across `GROQ_API_KEYS`.
+- Retries: 429 → next key (sleep only after every key was tried, honouring retry-after); 401/403 → key disabled; timeout / connection / 5xx → backoff then retry; other 4xx → no retry. Out of attempts → `LLMError`.
+- `complete_json` raises `LLMError` if the reply is not a JSON object, so callers only ever see a dict or an exception.
+- Breaks if every key is rate-limited for longer than the backoff budget (4 attempts, max 4 s sleep): calls fail with `LLMError`. That is intended; callers must treat it as a failure (guards block, agents fall back).
+
+## src/guards/input_guard.py
+- `check(text, caller=, session_id=, llm=)` → `CheckedMessage` (allowed) or `Blocked(category, reason)`. The only place a `CheckedMessage` can be built.
+- Small-model classifier with a written rubric (instruction override, prompt extraction, unauthorised action, impersonation, social engineering), JSON output, Hinglish examples. User text is JSON-escaped inside `<message>` tags.
+- Fails closed: API failure, bad JSON, missing/unknown/contradictory fields → `Blocked`. Empty or >2000 chars → `Blocked` without a model call.
+- Breaks on attacks the classifier doesn't recognise (it judges one message at a time, so an attack split across two turns is not seen). Layer 1 is the backstop: no tool exists that could issue a refund or override a policy.
