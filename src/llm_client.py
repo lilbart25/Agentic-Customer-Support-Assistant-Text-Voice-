@@ -60,6 +60,8 @@ class LLMResult:
     attempts: int
     latency_ms: float
     data: dict[str, Any] | None = field(default=None)
+    prompt_tokens: int | None = None       # as reported by Groq; None if the response had no usage
+    completion_tokens: int | None = None   # includes reasoning tokens on gpt-oss
 
 
 class LLMClient:
@@ -85,6 +87,8 @@ class LLMClient:
         self.backoff_base = backoff_base
         self.backoff_max = backoff_max
         self._sleep = sleep
+        # Per-label totals of successful calls: {"router": {"calls", "prompt_tokens", "completion_tokens"}}.
+        self.usage: dict[str, dict[str, int]] = {}
 
     @classmethod
     def from_env(cls, **kwargs) -> "LLMClient":
@@ -180,10 +184,19 @@ class LLMClient:
 
             latency_ms = (time.perf_counter() - started) * 1000
             text = response.choices[0].message.content or ""
+            usage = getattr(response, "usage", None)
+            prompt_tokens = getattr(usage, "prompt_tokens", None)
+            completion_tokens = getattr(usage, "completion_tokens", None)
+            totals = self.usage.setdefault(label, {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0})
+            totals["calls"] += 1
+            totals["prompt_tokens"] += prompt_tokens or 0
+            totals["completion_tokens"] += completion_tokens or 0
             log_event("llm_ok", label=label, model=model, key=idx + 1, attempt=attempt,
-                      latency_ms=round(latency_ms, 1))
-            return LLMResult(text=text, model=model, key_index=idx + 1,
-                             attempts=attempt, latency_ms=latency_ms)
+                      latency_ms=round(latency_ms, 1), prompt_tokens=prompt_tokens,
+                      completion_tokens=completion_tokens)
+            return LLMResult(text=text, model=model, key_index=idx + 1, attempts=attempt,
+                             latency_ms=latency_ms, prompt_tokens=prompt_tokens,
+                             completion_tokens=completion_tokens)
 
         log_event("llm_gave_up", label=label, attempts=self.max_attempts, error=last_error)
         raise LLMError(f"gave up after {self.max_attempts} attempts (last: {last_error})")

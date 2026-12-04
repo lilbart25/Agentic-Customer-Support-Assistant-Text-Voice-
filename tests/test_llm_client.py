@@ -4,7 +4,7 @@ import logging
 import pytest
 
 from src.llm_client import LLMClient, LLMError
-from tests.fakes import FakeGroq, auth_failed, bad_request, rate_limited, server_error, timed_out
+from tests.fakes import FakeGroq, auth_failed, bad_request, rate_limited, scripted_llm, server_error, timed_out
 
 MSG = [{"role": "user", "content": "hi"}]
 KEY_A = "test-key-aaaa"
@@ -135,3 +135,25 @@ def test_schema_requests_strict_structured_output():
     fmt = fake.calls[0][1]["response_format"]
     assert fmt == {"type": "json_schema", "json_schema": {"name": "probe", "strict": True, "schema": schema}}
     assert result.data == {"a": 1}
+
+
+def test_token_usage_is_recorded_per_label():
+    from types import SimpleNamespace
+
+    def factory(*, api_key, timeout, max_retries):
+        async def create(**request):
+            usage = SimpleNamespace(prompt_tokens=120, completion_tokens=30)
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok"))], usage=usage)
+        return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+    llm = LLMClient(["k"], client_factory=factory)
+    result = asyncio.run(llm.complete([{"role": "user", "content": "hi"}], model="m", label="router"))
+    asyncio.run(llm.complete([{"role": "user", "content": "hi"}], model="m", label="router"))
+    assert (result.prompt_tokens, result.completion_tokens) == (120, 30)
+    assert llm.usage == {"router": {"calls": 2, "prompt_tokens": 240, "completion_tokens": 60}}
+
+
+def test_missing_usage_is_none_not_an_error():
+    llm, _ = scripted_llm("ok")
+    result = asyncio.run(llm.complete([{"role": "user", "content": "hi"}], model="m", label="x"))
+    assert result.prompt_tokens is None and llm.usage["x"]["calls"] == 1
