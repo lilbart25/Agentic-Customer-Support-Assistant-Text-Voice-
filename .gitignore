@@ -18,3 +18,4 @@ audio/tmp/
 # local working files, not part of the submission
 temp/
 docs/brief.pdf
+logs/
