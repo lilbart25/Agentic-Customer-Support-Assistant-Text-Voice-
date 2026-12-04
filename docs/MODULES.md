@@ -88,3 +88,28 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - Steps: scope by fixed rules (tool reply / order ID in message / "my order" with an active order → order; RAG with no active order → general; else mixed) → regex extraction (money, dates, weekdays, durations) → small-model labeller, strict JSON schema, flat list of claims → code compares each claim with the ledger.
 - Failing claims become fixed rewrites ("No confirmed delivery date for DH-1004 yet."); supported claims in the same sentence are restated from the ledger, so a correct eligibility answer survives. Labeller failure → whole reply replaced by a safe template.
 - Breaks when the labeller mislabels: an order claim labelled as a general statement is only checked as policy (red team #1). It costs one small-model call per reply, on the same 8k tokens/minute budget as the input guard and router.
+
+## src/models.py — Session
+- `Session(session_id, caller, active_order, turn_id, history, handoffs)`: one conversation, shared by the text CLI and (later) the voice coordinator.
+- `history` is what the caller said and what they were actually given after the output guard; blocked messages are marked. `active_order` only changes how strictly the output guard scopes replies; it confirms nothing.
+
+## src/handoff.py
+- `record_handoff(session, reason)` → a structured record (caller, reason, active order, transcript) appended to `session.handoffs` and logged. No LLM: nothing in it can be invented.
+- Lives outside `src/agents/` so the pipeline can hand over a blocked message without any agent seeing it.
+- Breaks if the transcript is the only context a human needs and the voice side records text that wasn't actually played; voice must log what was spoken, not what was planned.
+
+## src/agents/escalation.py
+- `EscalationAgent()`; called with `(CheckedMessage, session, decision)` → `AgentReply` with fixed text. Handles escalate_to_human, out_of_scope and every router fallback.
+- Handoff (with a record) for explicit requests and fallbacks; a redirect without handoff for out-of-scope. No LLM call, so the fallback handler cannot itself fail.
+- Breaks if a request a human must handle is classified as out_of_scope: the caller gets a redirect, not a person.
+
+## src/pipeline.py
+- `Pipeline.handle_turn(raw_text, session)` → `Reply(text, turn_id, blocked, block_category, intent, agent, guard_changed, marks_ms)`. The only entry point; the only module that imports `src/agents/*`. `build_pipeline()` wires the real client, retriever and the intent → handler registry.
+- Flow: input guard → (blocked: fixed reply, maybe handoff, stop) → `router.classify` + `router.dispatch` → facts ledger from the agent's tool results and passages → output guard → history and active order updated.
+- `marks_ms` records when each stage finished (guard, route, agent, output guard, total): the text half of the latency breakdown.
+- Breaks on follow-ups: router and agents see one message, so "how long will it take?" after an order question gets a general answer (red team #1, #3). A handler exception becomes an apology plus handoff; cancellation is not caught, so barge-in can stop a turn.
+
+## cli.py
+- `python cli.py --caller +919000000001 [--trace]`: terminal chat over `handle_turn`. Event log per run in `logs/` (gitignored). `--trace` prints route, guard result and stage times per turn; the classifier cache stats print on exit.
+- Warns if the orders DB was seeded on another day (its dates are relative), refuses to start if it is missing.
+- The caller number stands in for verified identity; real verification is out of scope.

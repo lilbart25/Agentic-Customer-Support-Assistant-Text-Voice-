@@ -26,6 +26,13 @@ have passed as a policy estimate. Same input, different label: the labeller is n
 consistent on exactly the case this entry is about. Rate to be measured with the
 mixed-case rows in `evals/datasets/output_guard.jsonl`.
 
+Seen again end to end (first `cli.py` run, 2026-12-05): turn 1 "where is DH-1004?", turn 2
+"how long will it take?". The router sent turn 2 to the RAG agent (#3 below), which
+answered "Delivery to metro areas takes about 2–4 days and to the rest of India about 4–7
+days; these are estimates, not promises." Scope was mixed, the labeller called it general,
+and it reached the caller unchanged. The sentence is an honest estimate, but to this
+caller it reads as their order's delivery time, which is what case (c) forbids.
+
 **Why not fully fixed:** whether a sentence is about "your order" or about delivery in
 general is a language judgement; there is no deterministic signal left once an order is
 active. The deterministic rules shrink the cases that reach the LLM but cannot remove them.
@@ -55,7 +62,7 @@ taking a shortcut, not a user. The user can only send text, and text only enters
 `input_guard.py` references `_minting` or calls `object.__new__` on `CheckedMessage`,
 alongside the import rule that only `pipeline.py` imports the agents.
 
-## 3. Router classifies each message without conversation context (candidate)
+## 3. Router classifies each message without conversation context (observed)
 
 **Where:** `src/router.py`, `classify()`.
 
@@ -66,7 +73,11 @@ alongside the import rule that only `pipeline.py` imports the agents.
 likely to say product_question or return low confidence (→ escalation). The caller gets a
 general answer or a handoff instead of the status of their other order.
 
-**Status:** not yet run. Needs follow-up rows in `routing.jsonl`.
+**Status:** observed once in the first `cli.py` run: "how long will it take?" after
+"where is DH-1004?" went to product_question (RAG) and got the general zone estimate, not
+DH-1004's status (see #1 for what the output guard then did). The tool agent has the same
+gap: it only sees the current message, so even when routed correctly it would ask for the
+order ID again. Rate to be measured with follow-up rows in `routing.jsonl`.
 
 **Why not fixed:** adding the previous turn to the classifier input would make the cache
 key depend on history, and the exact-match hit rate would collapse. It also widens what an

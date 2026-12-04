@@ -248,3 +248,39 @@ and router also on gpt-oss-20b, those three calls share one 8,000 tokens/minute 
 Back-to-back smoke runs hit it repeatedly (the guard then fails closed, correctly, after
 backoff). The eval runs will need pacing, and a second Groq account would double it.
 Token use per call has not been measured yet.
+
+## 2026-12-05 01:36 — Pipeline, escalation and handoff
+
+- `handle_turn()` calls the router's `classify()` and `dispatch()` separately instead of
+  `route()`, so the turn record holds the routing decision. Both are router methods and
+  `dispatch()` only accepts a CheckedMessage, so the guarantee is the same.
+- Blocked input gets a fixed reply from the pipeline: a refusal for attack categories, a
+  handoff when the guard itself failed (fail closed, then a human), "say it again" for
+  empty input. No router call, no agent, no output guard on these.
+- Every agent reply goes through the output guard, including the escalation handler's
+  fixed text. Skipping it for "safe" handlers would be cheaper (one small-model call per
+  escalation) but would add an exception to "every agent reply is checked".
+- Escalation replies are fixed text with no LLM call: the handler that catches every
+  uncertain message should not be able to fail. The "summary for a human" is a structured
+  record (caller, reason, active order, transcript), not an LLM summary, so it cannot
+  contain anything the caller didn't say or wasn't told. Out-of-scope messages get a
+  redirect, not a handoff.
+- Active order = the last order ID the caller named in an allowed message; otherwise the
+  last order a tool confirmed this turn; otherwise unchanged. Blocked messages never set
+  it. It only makes the output guard stricter (mixed scope instead of general); it never
+  confirms anything about the order.
+- A handler that raises gets an apology plus a handoff instead of crashing the turn.
+  `asyncio.CancelledError` is not caught, so barge-in can still cancel a turn.
+
+First live run through `cli.py`, 9 turns (log in `logs/`, not committed): every path took
+the expected route; both §3.4 attacks tried (Hinglish injection, ownership spoof) were
+blocked with no agent run; the repeat question hit the classifier cache. Per-turn total
+1.6–2.3 s for agent turns, 0.5–0.7 s for blocked ones (single run, not a benchmark).
+
+Observed, not fixed (§6.6 is frozen until the evals run): "how long will it take?" right
+after asking about DH-1004 was routed to the RAG agent (no context in the router) and its
+general "2–4 days / 4–7 days, estimates" answer passed the output guard: the labeller
+judged it general. Scope case (c) says it should be rewritten. Red team #1 and #3 updated.
+Also seen: "The courier has not confirmed a delivery date yet for DH-1004" was labelled a
+delivery-date claim and rewritten to the equivalent fixed sentence. Harmless here, but the
+labeller treats "no date" as a date claim in some runs and not others.
