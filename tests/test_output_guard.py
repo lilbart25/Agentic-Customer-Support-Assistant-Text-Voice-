@@ -243,6 +243,25 @@ def test_unattributed_claim_is_still_blocked_but_the_rewrite_names_the_order_fro
     assert r.text.startswith("No confirmed delivery date for DH-1004 yet.")
 
 
+NB_HYPHEN = "‑"  # how gpt-oss sometimes writes "DH-1001"
+
+
+def test_order_id_with_a_unicode_hyphen_still_matches_the_ledger():
+    led = ledger((ELIG, {"ok": True, "order_id": "DH-1001", "eligible": "yes"}))
+    reply = f"Yes, DH{NB_HYPHEN}1001 is eligible for return."
+    r, _ = guard(reply, labels([claim("eligibility", f"DH{NB_HYPHEN}1001", "yes")]), led,
+                 user_text=f"can I return dh{NB_HYPHEN}1001?")
+    assert not r.changed
+    assert r.text == "Yes, DH-1001 is eligible for return."  # normalised for display and speech
+
+
+def test_unicode_hyphen_order_id_is_not_read_as_a_claimed_number():
+    led = ledger(passages=[ZONES])
+    reply = f"For DH{NB_HYPHEN}1004, metro delivery takes an estimated 2–4 days."
+    r, _ = guard(reply, labels([claim("general_policy")]), led, agent="rag", user_text="delivery time?")
+    assert not r.violations
+
+
 def test_sentence_with_no_listed_claims_is_kept_unless_the_regex_finds_something():
     led = ledger(passages=[ZONES])
     r, _ = guard("Open Settings and tap Dhun Buds Pro. It arrives by Friday.", json.dumps({"claims": []}), led,

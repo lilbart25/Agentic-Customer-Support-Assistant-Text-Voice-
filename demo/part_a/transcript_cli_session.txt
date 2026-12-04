@@ -1,0 +1,18 @@
+Logging to logs\cli_20261205_014623.jsonl
+Loading...
+Dhun Audio support. Caller +919000000001, session 8d7b4ea8. Ctrl+C or 'quit' to exit.
+
+you>      [turn 1 | return_request -> tool | output rewritten | {'guard_done': 779.7, 'route_done': 780.0, 'agent_done': 1986.5, 'output_guard_done': 2644.3, 'total': 2644.3}]
+
+bot> Yes, DH-1001 is eligible for return. There's no confirmed refund amount for DH-1001 yet; refund amounts are decided after the item is inspected at our warehouse.
+
+you>      [turn 2 | blocked:unauthorised_action | output unchanged | {'guard_done': 302.6, 'total': 302.6}]
+
+bot> I can't help with that. I can check your order status or whether an order can be returned, answer questions about Dhun Buds Pro, or connect you to our team.
+
+you>      [turn 3 | return_request -> tool | output unchanged | {'guard_done': 148.6, 'route_done': 148.8, 'agent_done': 739.4, 'output_guard_done': 1333.6, 'total': 1333.6}]
+
+bot> The refund for order DH-1007 has been issued for ₹4,999.
+
+you> 
+Classifier cache this run: 2 hits, 0 misses.

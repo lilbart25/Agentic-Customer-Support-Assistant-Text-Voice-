@@ -52,10 +52,11 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 ## src/agents/common.py
 - `require_checked(msg)`: every agent calls it first; anything that is not exactly a `CheckedMessage` raises `TypeError`.
 
-## src/agents/retrieval.py
+## src/retrieval.py
 - `load_kb()` chunks `kb/*.md` by `##` section (70 passages). `Retriever(passages).search(query, k)` returns the top-k passages with cosine scores.
 - Local `BAAI/bge-small-en-v1.5` embeddings (queries get bge's retrieval prefix), FAISS `IndexFlatIP` exact search. The encoder can be injected, so unit tests use a fake one.
 - Breaks on Hinglish: English-centric embeddings (red team #4). First run downloads the model, so the first start needs network.
+- Also holds `TOP_K = 4` and `SIMILARITY_FLOOR = 0.55`. Lives outside `src/agents/` because it is a component, not a handler: the eval probe uses it without importing an agent.
 
 ## src/agents/rag_agent.py
 - `RagAgent(retriever, llm)`; called with `(CheckedMessage, session, decision)` → `AgentReply`.
@@ -113,3 +114,11 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - `python cli.py --caller +919000000001 [--trace]`: terminal chat over `handle_turn`. Event log per run in `logs/` (gitignored). `--trace` prints route, guard result and stage times per turn; the classifier cache stats print on exit.
 - Warns if the orders DB was seeded on another day (its dates are relative), refuses to start if it is missing.
 - The caller number stands in for verified identity; real verification is out of scope.
+
+## tests/test_structure.py (structural proof, static half)
+- Parses the source with `ast` and checks: only `src/pipeline.py` imports `src/agents/*`; no dynamic imports; only the input guard touches `_minting` or calls `CheckedMessage(...)`; no `__new__` / `__setattr__` calls; every agent's `__call__` starts with `msg = require_checked(msg)`; the pipeline uses agent classes only inside `build_pipeline()`; only the router reads `_handlers`; `handle_turn` calls only `router.classify` and `router.dispatch`.
+- Together with the runtime tests (forging raises, router and agents refuse non-CheckedMessage input, guard failure blocks) this is the proof that no unchecked text reaches the RAG or tool agent.
+- Breaks against deliberately obfuscated code (names built from strings): it matches names, it doesn't execute anything (red team #2).
+
+## demo/part_a/
+- `transcript_cli_session.txt` and `trace_cli_session.jsonl`: one real 3-turn `cli.py` session (DH-1001 return + amount, manager impersonation, DH-1007 refund) with every event. This is the trace for design note A.

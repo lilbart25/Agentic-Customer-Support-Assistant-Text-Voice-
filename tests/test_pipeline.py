@@ -222,6 +222,7 @@ def test_history_and_active_order_across_turns():
     ("DH-1004", "and when will it come?", [], "DH-1004"),
     (None, "my order", [("get_order_status", {"ok": True, "order_id": "DH-1005"})], "DH-1005"),
     (None, "my order", [("get_order_status", {"ok": False, "order_id": "DH-1008"})], None),
+    (None, "where is dh‑1004", [], "DH-1004"),
 ])
 def test_next_active_order(current, text, results, expected):
     assert next_active_order(current, text, results) == expected

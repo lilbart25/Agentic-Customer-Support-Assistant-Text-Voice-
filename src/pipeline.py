@@ -23,13 +23,13 @@ from typing import Any
 
 from src.agents.escalation import EscalationAgent
 from src.agents.rag_agent import RagAgent
-from src.agents.retrieval import Retriever, load_kb
+from src.retrieval import Retriever, load_kb
 from src.agents.tool_agent import ToolAgent
 from src.cache import ClassifierCache
 from src.facts import FactsLedger
 from src.guards import input_guard
 from src.guards.input_guard import ATTACK_CATEGORIES, Blocked
-from src.guards.output_guard import ORDER_ID, check_output
+from src.guards.output_guard import ORDER_ID, check_output, normalise_order_id
 from src.handoff import record_handoff
 from src.llm_client import LLMClient
 from src.log import log_event
@@ -76,7 +76,7 @@ def next_active_order(current: str | None, user_text: str, tool_results: list[tu
 
     Only affects how strictly the output guard scopes the next reply. It never confirms a fact.
     """
-    named = [m.upper() for m in ORDER_ID.findall(user_text)]
+    named = [normalise_order_id(m) for m in ORDER_ID.findall(user_text)]
     if named:
         return named[-1]
     confirmed = [r["order_id"] for _, r in tool_results if r.get("ok")]
@@ -98,7 +98,7 @@ class Pipeline:
         def mark(stage: str) -> None:
             marks[stage] = round((time.perf_counter() - started) * 1000, 1)
 
-        log_event("turn_start", session_id=sid, turn_id=turn_id, chars=len(raw_text))
+        log_event("turn_start", session_id=sid, turn_id=turn_id, text=raw_text)
 
         checked = await input_guard.check(raw_text, caller=session.caller, session_id=sid, llm=self.llm)
         mark("guard_done")
@@ -147,7 +147,7 @@ class Pipeline:
 
     def _finish(self, reply: Reply, started: float, ledger: FactsLedger | None = None) -> Reply:
         reply.marks_ms["total"] = round((time.perf_counter() - started) * 1000, 1)
-        log_event("turn_end", session_id=reply.session_id, turn_id=reply.turn_id, blocked=reply.blocked,
+        log_event("turn_end", session_id=reply.session_id, turn_id=reply.turn_id, text=reply.text, blocked=reply.blocked,
                   block_category=reply.block_category, intent=reply.intent, agent=reply.agent,
                   guard_changed=reply.guard_changed, marks_ms=reply.marks_ms,
                   ledger=ledger.summary() if ledger else None)

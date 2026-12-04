@@ -284,3 +284,33 @@ judged it general. Scope case (c) says it should be rewritten. Red team #1 and #
 Also seen: "The courier has not confirmed a delivery date yet for DH-1004" was labelled a
 delivery-date claim and rewritten to the equivalent fixed sentence. Harmless here, but the
 labeller treats "no date" as a date claim in some runs and not others.
+
+## 2026-12-05 01:47 — Structural proof as an AST test; retriever moved out of agents
+
+- The "only the pipeline imports agents" rule is an AST test in pytest, not an
+  `import-linter` contract. Same check, no extra tool, and the same file also checks
+  things import-linter can't: who touches `_minting`, who calls `CheckedMessage(...)`,
+  that every agent starts with `require_checked`, and that `handle_turn` reaches handlers
+  only through `router.classify` / `router.dispatch`. Tested against a planted file that
+  broke the rules: six tests failed.
+- Writing it found two real violations: `evals/retrieval_probe.py` imported
+  `src.agents.retrieval` and the `TOP_K` / `SIMILARITY_FLOOR` constants from the RAG agent.
+  The retriever is a component, not a handler, so it moved to `src/retrieval.py` with its
+  two constants. `src/agents/` now holds only handlers, and the rule has no exceptions.
+  The probe gives identical results after the move.
+- Tests are allowed to import agents directly (unit tests need to). The rule applies to
+  every other .py file in the repo.
+
+## 2026-12-05 01:47 — Order IDs with Unicode hyphens
+
+Capturing the Part A trace, gpt-oss-120b wrote "DH‑1001" with a non-breaking hyphen
+(U+2011). The output guard's order-ID pattern only matched "-". No harm that turn (the
+labeller returned a plain-hyphen ID), but if the labeller copied the U+2011 form, a
+correct eligibility answer would be rewritten as unattributed, and "1001" inside a general
+statement would count as an unsupported number. Both fail safe, but both throw away
+correct answers. Fix: the pattern accepts any Unicode dash, and IDs are normalised to
+"DH-1001" in the reply (also what TTS will read), in labeller output and in the user text.
+
+Not fixed, for Part B: Whisper may transcribe a spoken ID as "DH 1004" or "D H 1004", which
+this pattern won't match, so scope and active order would miss it. To check against the
+real clips.

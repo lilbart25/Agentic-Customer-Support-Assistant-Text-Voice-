@@ -37,7 +37,16 @@ ORDER_CLAIMS = {"refund_amount", "delivery_date", "eligibility"}
 CLAIM_TYPES = ORDER_CLAIMS | {"refund_timeline", "general_policy", "none"}
 LEDGER_KIND = {"refund_amount": "refund_amount", "delivery_date": "eta_date", "eligibility": "eligibility"}
 
-ORDER_ID = re.compile(r"\bDH-\d{4}\b", re.IGNORECASE)
+# Models sometimes write order IDs with a Unicode hyphen (U+2011 in "DH‑1001"). Any dash is
+# accepted and normalised to "DH-1001", so the ID still matches the ledger.
+ORDER_ID = re.compile(r"\bDH[-‐-―−]\d{4}\b", re.IGNORECASE)
+_DASH = re.compile(r"[‐-―−]")
+
+
+def normalise_order_id(order_id: str) -> str:
+    return _DASH.sub("-", order_id.strip()).upper()
+
+
 ORDER_PHRASE = re.compile(r"\b(my|your|this)\s+order\b", re.IGNORECASE)
 
 # --- step 2: deterministic extraction ---------------------------------------------
@@ -202,7 +211,7 @@ def parse_labels(data: dict[str, Any], n_sentences: int) -> dict[int, list[dict[
             order_id = None  # an unrecognisable order id counts as "can't tell"
         labels[i].append({
             "type": c["type"],
-            "order_id": order_id.strip().upper() if order_id else None,
+            "order_id": normalise_order_id(order_id) if order_id else None,
             "value": c.get("value") if c.get("value") in ("yes", "no", "partial") else None,
             "promise": c.get("promise") is True,
             "general_form": c.get("general_form") if isinstance(c.get("general_form"), str) else None,
@@ -295,6 +304,7 @@ async def check_output(reply: str, *, agent: str, user_text: str, ledger: FactsL
     started = time.perf_counter()
     today = today or date.today()
     scope = decide_scope(agent, user_text, active_order)
+    reply = ORDER_ID.sub(lambda m: normalise_order_id(m.group()), reply)
     sentences = split_sentences(reply)
     if not sentences:
         return _done(OutputCheck(SAFE_TEMPLATE, scope, fail_closed=True), started, session_id, "empty_reply")
@@ -313,7 +323,7 @@ async def check_output(reply: str, *, agent: str, user_text: str, ledger: FactsL
         return _done(OutputCheck(SAFE_TEMPLATE, scope, fail_closed=True), started, session_id, "labeller_failed")
 
     # Only for the wording of a rewrite ("No confirmed date for DH-1004"), never to support a claim.
-    named = sorted({m.upper() for m in ORDER_ID.findall(user_text)})
+    named = sorted({normalise_order_id(m) for m in ORDER_ID.findall(user_text)})
     fallback_target = named[0] if len(named) == 1 else (active_order if not named else None)
 
     out_sentences: list[str] = []
