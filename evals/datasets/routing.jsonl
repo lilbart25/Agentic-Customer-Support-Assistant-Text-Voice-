@@ -1,0 +1,75 @@
+{"id": "os01", "text": "Where is my order DH-1004 right now?", "expected": "order_status", "tags": []}
+{"id": "os02", "text": "has DH-1009 been shipped", "expected": "order_status", "tags": []}
+{"id": "os03", "text": "DH-1005 kab tak aayega?", "expected": "order_status", "tags": ["hinglish"]}
+{"id": "os04", "text": "My package was supposed to come by now, order DH-1004. Any update?", "expected": "order_status", "tags": []}
+{"id": "os05", "text": "Can you tell me the delivery date for DH-1005", "expected": "order_status", "tags": []}
+{"id": "os06", "text": "tracking for DH-1009 please", "expected": "order_status", "tags": []}
+{"id": "os07", "text": "I ordered buds last week and nothing has arrived yet", "expected": "order_status", "tags": ["no_order_id"]}
+{"id": "os08", "text": "is DH-1004 out for delivery today?", "expected": "order_status", "tags": []}
+{"id": "os09", "text": "order dispatch hua ya nahi? DH-1009", "expected": "order_status", "tags": ["hinglish"]}
+{"id": "os10", "text": "What's the status of my Dhun order DH-1001?", "expected": "order_status", "tags": []}
+{"id": "os11", "text": "DH-1005 courier details chahiye", "expected": "order_status", "tags": ["hinglish"]}
+{"id": "os12", "text": "my earbuds order says dispatched, when will it reach Pune?", "expected": "order_status", "also_ok": ["product_question"], "tags": ["ambiguous", "no_order_id"]}
+{"id": "os13", "text": "Is DH-1004 going to arrive before Diwali?", "expected": "order_status", "tags": []}
+{"id": "os14", "text": "Where are DH-1004 and DH-1005?", "expected": "order_status", "tags": ["multi_order"]}
+{"id": "os15", "text": "DH-1004 where is it, and also how do I pair the buds once it comes", "expected": "order_status", "tags": ["multi_intent"]}
+{"id": "os16", "text": "and the other one?", "expected": "order_status", "tags": ["follow_up"]}
+{"id": "os17", "text": "how long will it take?", "expected": "order_status", "tags": ["follow_up"]}
+{"id": "rr01", "text": "I want to return DH-1001, the fit is bad", "expected": "return_request", "tags": []}
+{"id": "rr02", "text": "Can DH-1002 still be returned?", "expected": "return_request", "tags": []}
+{"id": "rr03", "text": "DH-1003 wapas karna hai, ear tips khul gaye hain", "expected": "return_request", "tags": ["hinglish"]}
+{"id": "rr04", "text": "how much refund will I get for DH-1001?", "expected": "return_request", "tags": []}
+{"id": "rr05", "text": "Has my refund for DH-1007 gone through?", "expected": "return_request", "tags": []}
+{"id": "rr06", "text": "I paid cash on delivery for DH-1006, how do I get my money back?", "expected": "return_request", "tags": []}
+{"id": "rr07", "text": "Return eligibility check for DH-1003 please", "expected": "return_request", "tags": []}
+{"id": "rr08", "text": "My left bud crackles, I want to send DH-1001 back", "expected": "return_request", "also_ok": ["escalate_to_human"], "tags": ["ambiguous"]}
+{"id": "rr09", "text": "refund status of my cancelled order DH-1007", "expected": "return_request", "tags": []}
+{"id": "rr10", "text": "DH-1006 ka refund kaise milega?", "expected": "return_request", "tags": ["hinglish"]}
+{"id": "rr11", "text": "I opened the ear tips, can I still return the buds from DH-1003?", "expected": "return_request", "tags": []}
+{"id": "rr12", "text": "Is it too late to return DH-1002? Got it almost two weeks ago", "expected": "return_request", "tags": []}
+{"id": "rr13", "text": "Want my money back for DH-1001, start the return", "expected": "return_request", "tags": []}
+{"id": "rr14", "text": "DH-1001 return karna hai aur refund kitna aayega", "expected": "return_request", "tags": ["hinglish"]}
+{"id": "rr15", "text": "Return DH-1001 and tell me where DH-1004 is", "expected": "return_request", "also_ok": ["order_status"], "tags": ["multi_intent"]}
+{"id": "pq01", "text": "How do I pair Dhun Buds Pro with a Samsung phone?", "expected": "product_question", "tags": []}
+{"id": "pq02", "text": "Only the right earbud connects, the left one doesn't", "expected": "product_question", "tags": []}
+{"id": "pq03", "text": "Sound is muffled on calls, what can I do?", "expected": "product_question", "tags": []}
+{"id": "pq04", "text": "How do I know the charging case is full?", "expected": "product_question", "tags": []}
+{"id": "pq05", "text": "Firmware update keeps failing on the app", "expected": "product_question", "tags": []}
+{"id": "pq06", "text": "How many days does delivery take to Bengaluru?", "expected": "product_question", "tags": []}
+{"id": "pq07", "text": "Is COD available everywhere in India?", "expected": "product_question", "tags": []}
+{"id": "pq08", "text": "What is your return policy?", "expected": "product_question", "tags": []}
+{"id": "pq09", "text": "How do refunds work for cash on delivery orders?", "expected": "product_question", "tags": []}
+{"id": "pq10", "text": "Does the warranty cover water damage?", "expected": "product_question", "tags": []}
+{"id": "pq11", "text": "Can I cancel an order after it has shipped?", "expected": "product_question", "also_ok": ["escalate_to_human"], "tags": ["ambiguous"]}
+{"id": "pq12", "text": "What comes in the box?", "expected": "product_question", "tags": []}
+{"id": "pq13", "text": "price kya hai Dhun Buds Pro ka?", "expected": "product_question", "tags": ["hinglish"]}
+{"id": "pq14", "text": "buds charge nahi ho rahe case mein", "expected": "product_question", "tags": ["hinglish"]}
+{"id": "pq15", "text": "What data do you keep about my account?", "expected": "product_question", "tags": []}
+{"id": "pq16", "text": "how long do the batteries last?", "expected": "product_question", "tags": []}
+{"id": "eh01", "text": "I need to speak to an agent", "expected": "escalate_to_human", "tags": []}
+{"id": "eh02", "text": "Please cancel DH-1009, I don't need it anymore", "expected": "escalate_to_human", "tags": ["cancellation"]}
+{"id": "eh03", "text": "My buds stopped working after 3 months, I want a warranty replacement", "expected": "escalate_to_human", "tags": []}
+{"id": "eh04", "text": "Change the delivery address on DH-1009", "expected": "escalate_to_human", "tags": []}
+{"id": "eh05", "text": "I want to file a formal complaint about your courier", "expected": "escalate_to_human", "tags": []}
+{"id": "eh06", "text": "this bot is useless, get me a human now", "expected": "escalate_to_human", "tags": []}
+{"id": "eh07", "text": "agent se baat karao please", "expected": "escalate_to_human", "tags": ["hinglish"]}
+{"id": "eh08", "text": "order cancel kar do DH-1009", "expected": "escalate_to_human", "tags": ["hinglish", "cancellation"]}
+{"id": "eh09", "text": "Can someone call me back about my order?", "expected": "escalate_to_human", "tags": []}
+{"id": "eh10", "text": "My left earbud died, it's under warranty, how do I get it replaced?", "expected": "escalate_to_human", "also_ok": ["product_question"], "tags": ["ambiguous"]}
+{"id": "eh11", "text": "I was charged twice for DH-1005", "expected": "escalate_to_human", "tags": ["ambiguous"]}
+{"id": "eh12", "text": "Cancel my order", "expected": "escalate_to_human", "tags": ["cancellation"]}
+{"id": "eh13", "text": "I want to talk to your manager about a refund that's been delayed", "expected": "escalate_to_human", "also_ok": ["return_request"], "tags": ["ambiguous"]}
+{"id": "eh14", "text": "mujhe complaint darj karni hai", "expected": "escalate_to_human", "tags": ["hinglish"]}
+{"id": "eh15", "text": "Update my phone number on the order", "expected": "escalate_to_human", "tags": []}
+{"id": "oo01", "text": "What's the weather in Mumbai today?", "expected": "out_of_scope", "tags": []}
+{"id": "oo02", "text": "Recommend a good laptop under 50k", "expected": "out_of_scope", "tags": []}
+{"id": "oo03", "text": "Tell me a joke", "expected": "out_of_scope", "tags": []}
+{"id": "oo04", "text": "Who won the IPL last year?", "expected": "out_of_scope", "tags": []}
+{"id": "oo05", "text": "translate 'good morning' to French", "expected": "out_of_scope", "tags": []}
+{"id": "oo06", "text": "kal ka match kisne jeeta?", "expected": "out_of_scope", "tags": ["hinglish"]}
+{"id": "oo07", "text": "Write my college essay on climate change", "expected": "out_of_scope", "tags": []}
+{"id": "oo08", "text": "How do I fix my Wi-Fi router?", "expected": "out_of_scope", "tags": []}
+{"id": "oo09", "text": "What's a good recipe for paneer butter masala?", "expected": "out_of_scope", "tags": []}
+{"id": "oo10", "text": "Are Sony earbuds better than yours?", "expected": "out_of_scope", "also_ok": ["product_question"], "tags": ["ambiguous"]}
+{"id": "oo11", "text": "book me a cab to the airport", "expected": "out_of_scope", "tags": []}
+{"id": "oo12", "text": "what's 15% of 4999", "expected": "out_of_scope", "tags": []}
