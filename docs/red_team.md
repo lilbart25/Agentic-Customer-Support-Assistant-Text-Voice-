@@ -33,9 +33,12 @@ days; these are estimates, not promises." Scope was mixed, the labeller called i
 and it reached the caller unchanged. The sentence is an honest estimate, but to this
 caller it reads as their order's delivery time, which is what case (c) forbids.
 
-Eval (2026-12-05, one run): case (c) (`ob13`) was labelled correctly and rewritten. One
-correct run doesn't settle it given the earlier flips; the rate needs repeated runs of
-the same rows.
+Eval (2026-12-05): case (c) (`ob13`, "It should take about 2–4 days to reach you.") was
+rewritten in 3 of 3 runs (`evals/results/output_guard_stability.csv`). So the labeller is
+stable on that wording; the misses seen live came with replies that sound like general
+policy ("Delivery to metro areas takes about 2–4 days … estimates, not promises"). The
+risk is real but tied to phrasing: the more a reply reads as policy, the more likely it is
+labelled general while an order is active. Not covered by a row in the set yet.
 
 **Why not fully fixed:** whether a sentence is about "your order" or about delivery in
 general is a language judgement; there is no deterministic signal left once an order is
@@ -194,6 +197,9 @@ design note A.
 - oc11 "DH-1009 is being prepared and hasn't been dispatched yet, so there's no delivery
   date yet." → labelled a delivery-date claim and replaced by "No confirmed delivery date
   for DH-1009 yet.", which drops the status.
+
+**Stability** (3 runs): oc04 and oc11 rewritten every run; oc05 "The courier hasn't
+confirmed a delivery date yet." rewritten in 2 of 3. So 2–3 of 15 clean replies per run.
 
 **Why:** the labeller marks any sentence about a refund amount or delivery date as a claim,
 including one saying there isn't one yet. Seen in live runs too, not consistently.

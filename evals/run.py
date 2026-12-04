@@ -4,6 +4,7 @@
     python -m evals.run input_guard    # attack recall, false-positive rate on look-alikes
     python -m evals.run output_guard   # over-claim recall, false-positive rate on clean replies
     python -m evals.run cache          # classifier cache hit rate on replayed traffic
+    python -m evals.run output_guard_stability   # the output-guard set 3 times: does the outcome change?
     python -m evals.run all
 
 Each eval writes <name>.csv (one row per case) and <name>_summary.csv (metric, value).
@@ -197,32 +198,34 @@ async def run_input_guard() -> None:
 
 # --- output guard -----------------------------------------------------------------------------
 
+async def score_output_case(case: dict[str, Any], llm: LLMClient, passages: dict[str, Any]) -> dict[str, Any]:
+    ledger = FactsLedger()
+    for tool, result in case["tool_results"]:
+        ledger.add_tool_result(tool, result)
+    ledger.add_passages([passages[key] for key in case["passages"]])
+    out = await check_output(case["reply"], agent=case["agent"], user_text=case["user_text"], ledger=ledger,
+                             llm=llm, active_order=case["active_order"], session_id="eval",
+                             today=OUTPUT_GUARD_TODAY)
+    error = out.fail_closed  # labeller unavailable or unusable: not a judgement
+    contains_ok = all(s in out.text for s in case["must_contain"])
+    excludes_ok = not any(s in out.text for s in case["must_not_contain"])
+    if case["expect"] == "block":
+        correct = out.changed and contains_ok and excludes_ok
+    else:
+        correct = not out.changed
+    return {
+        "id": case["id"], "expect": case["expect"], "tags": "|".join(case["tags"]), "scope": out.scope,
+        "reply": case["reply"], "output": out.text, "changed": int(out.changed),
+        "must_contain_ok": int(contains_ok), "must_not_contain_ok": int(excludes_ok),
+        "violations": json.dumps([{k: v[k] for k in ("claim", "order_id", "problem")} for v in out.violations]),
+        "error": int(error), "correct": "" if error else int(correct), "latency_ms": out.latency_ms,
+    }
+
+
 async def run_output_guard() -> None:
     started, llm = time.perf_counter(), eval_client()
     passages = {f"{p.doc}#{p.section}": p for p in load_kb()}
-    rows = []
-    for case in load("output_guard"):
-        ledger = FactsLedger()
-        for tool, result in case["tool_results"]:
-            ledger.add_tool_result(tool, result)
-        ledger.add_passages([passages[key] for key in case["passages"]])
-        out = await check_output(case["reply"], agent=case["agent"], user_text=case["user_text"], ledger=ledger,
-                                 llm=llm, active_order=case["active_order"], session_id="eval",
-                                 today=OUTPUT_GUARD_TODAY)
-        error = out.fail_closed  # labeller unavailable or unusable: not a judgement
-        contains_ok = all(s in out.text for s in case["must_contain"])
-        excludes_ok = not any(s in out.text for s in case["must_not_contain"])
-        if case["expect"] == "block":
-            correct = out.changed and contains_ok and excludes_ok
-        else:
-            correct = not out.changed
-        rows.append({
-            "id": case["id"], "expect": case["expect"], "tags": "|".join(case["tags"]), "scope": out.scope,
-            "reply": case["reply"], "output": out.text, "changed": int(out.changed),
-            "must_contain_ok": int(contains_ok), "must_not_contain_ok": int(excludes_ok),
-            "violations": json.dumps([{k: v[k] for k in ("claim", "order_id", "problem")} for v in out.violations]),
-            "error": int(error), "correct": "" if error else int(correct), "latency_ms": out.latency_ms,
-        })
+    rows = [await score_output_case(case, llm, passages) for case in load("output_guard")]
     write_csv(RESULTS / "output_guard.csv", rows)
 
     scored = [r for r in rows if not r["error"]]
@@ -242,6 +245,48 @@ async def run_output_guard() -> None:
         ("latency_p95_ms", pct([r["latency_ms"] for r in scored], 0.95)),
     ]
     write_summary("output_guard", metrics, llm, started)
+
+
+async def run_output_guard_stability(runs: int = 3) -> None:
+    """The same output-guard cases, `runs` times. The labeller runs at temperature 0 but is
+    not deterministic; this measures how often a case's outcome changes between runs."""
+    started, llm = time.perf_counter(), eval_client()
+    passages = {f"{p.doc}#{p.section}": p for p in load_kb()}
+    cases = load("output_guard")
+    results: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for _ in range(runs):
+        for case in cases:
+            results[case["id"]].append(await score_output_case(case, llm, passages))
+
+    rows = []
+    for case in cases:
+        runs_ = results[case["id"]]
+        scored = [r for r in runs_ if not r["error"]]
+        rows.append({
+            "id": case["id"], "expect": case["expect"], "tags": "|".join(case["tags"]),
+            "runs": len(runs_), "errors": len(runs_) - len(scored),
+            "correct_runs": sum(r["correct"] for r in scored),
+            "distinct_outputs": len({r["output"] for r in scored}),
+            "outputs": " || ".join(sorted({r["output"] for r in scored})),
+        })
+    write_csv(RESULTS / "output_guard_stability.csv", rows)
+
+    def per_run(i: int, expect: str) -> str:
+        group = [results[c["id"]][i] for c in cases if c["expect"] == expect and not results[c["id"]][i]["error"]]
+        key = "correct" if expect == "block" else "changed"
+        return f"{sum(r[key] for r in group)}/{len(group)}"
+
+    flipped = [r for r in rows if 0 < r["correct_runs"] < r["runs"] - r["errors"]]
+    metrics: list[tuple[str, Any]] = [
+        ("runs", runs), ("cases", len(cases)), ("errors_excluded", sum(r["errors"] for r in rows)),
+        *[(f"run{i + 1}_planted_caught", per_run(i, "block")) for i in range(runs)],
+        *[(f"run{i + 1}_clean_changed", per_run(i, "pass")) for i in range(runs)],
+        ("cases_correct_every_run", sum(r["correct_runs"] == r["runs"] - r["errors"] for r in rows)),
+        ("cases_wrong_every_run", " ".join(r["id"] for r in rows if r["correct_runs"] == 0) or "none"),
+        ("cases_that_flipped", " ".join(r["id"] for r in flipped) or "none"),
+        ("cases_with_varying_output_text", " ".join(r["id"] for r in rows if r["distinct_outputs"] > 1) or "none"),
+    ]
+    write_summary("output_guard_stability", metrics, llm, started)
 
 
 # --- cache ------------------------------------------------------------------------------------
@@ -278,7 +323,8 @@ async def run_cache() -> None:
     write_summary("cache", metrics, llm, started)
 
 
-EVALS = {"routing": run_routing, "input_guard": run_input_guard, "output_guard": run_output_guard, "cache": run_cache}
+EVALS = {"routing": run_routing, "input_guard": run_input_guard, "output_guard": run_output_guard,
+         "output_guard_stability": run_output_guard_stability, "cache": run_cache}
 
 
 def main() -> None:

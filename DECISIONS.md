@@ -363,3 +363,13 @@ Router threshold: kept at 0.6, but the numbers say it does nothing. Self-reporte
 confidence is not a usable signal here (0.99 on most wrong answers). Uncertain cases need
 another signal (e.g. a fixed rule for messages with no order ID that look like follow-ups),
 not a different threshold. Logged as red team #7.
+
+## 2026-12-05 02:24 — Output guard stability: 3 runs of the same set
+
+Ran the 33 output-guard cases 3 times (`python -m evals.run output_guard_stability`).
+Planted over-claims caught 18/18 in every run, so the single-run recall holds. Clean
+replies changed 2, 3, 3 of 15: oc04 and oc11 every run, oc05 in 2 of 3. All three are
+"not confirmed yet" sentences (red team #8). Case (c) passed every run, so red team #1 is
+now described as phrasing-dependent rather than random: the live miss came from a reply
+worded as general policy. Next guard change to try, when there's time: the "not confirmed
+= no claim" labeller rule from red team #8, judged against this same 3-run measure.
