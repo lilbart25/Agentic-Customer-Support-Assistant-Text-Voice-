@@ -1,0 +1,54 @@
+n,group,text,normalised,cached,intent,latency_ms
+1,human,talk to a human,talk to a human,0,escalate_to_human,300.1
+2,pairing,How do I pair my earbuds?,how do i pair my earbuds?,0,product_question,476.1
+3,return_policy,What is the return policy?,what is the return policy?,0,product_question,150.2
+4,where_is_my_order,mera order kahan hai?,mera order kahan hai?,0,order_status,275.4
+5,cod,Is COD available?,is cod available?,0,product_question,541.7
+6,where_is_my_order,mera order kahan hai?,mera order kahan hai?,1,order_status,0.0
+7,where_is_my_order,Where is my order?,where is my order?,0,order_status,174.1
+8,refund_when,refund status,refund status,0,return_request,382.1
+9,order_id,where is DH-1005?,where is dh-1005?,0,order_status,265.3
+10,pairing,How do I pair my earbuds?,how do i pair my earbuds?,1,product_question,0.1
+11,not_charging,my buds won't charge,my buds won't charge,0,product_question,474.1
+12,pairing,how to pair earbuds,how to pair earbuds,0,product_question,140.5
+13,where_is_my_order,Where's my order?,where's my order?,0,order_status,402.2
+14,refund_when,When will I get my refund?,when will i get my refund?,0,return_request,1338.0
+15,not_charging,Earbuds not charging,earbuds not charging,0,product_question,137.5
+16,order_id,where is DH-1005?,where is dh-1005?,1,order_status,0.0
+17,cod,do you have cash on delivery,do you have cash on delivery,0,product_question,2493.5
+18,human,talk to a human,talk to a human,1,escalate_to_human,0.1
+19,order_id,Where is DH-1004?,where is dh-1004?,0,order_status,204.5
+20,not_charging,Earbuds not charging,earbuds not charging,1,product_question,0.0
+21,pairing,How do I pair my earbuds?,how do i pair my earbuds?,1,product_question,0.0
+22,human,talk to a human,talk to a human,1,escalate_to_human,0.0
+23,human,Talk to a human,talk to a human,1,escalate_to_human,0.0
+24,where_is_my_order,Where is my order?,where is my order?,1,order_status,0.0
+25,return_policy,What is the return policy?,what is the return policy?,1,product_question,0.0
+26,return_policy,return policy?,return policy?,0,product_question,411.3
+27,order_id,where is dh-1004,where is dh-1004,0,order_status,152.9
+28,where_is_my_order,where is my order?,where is my order?,1,order_status,0.1
+29,return_policy,how many days do I have to return?,how many days do i have to return?,0,product_question,1252.9
+30,pairing,pairing not working,pairing not working,0,product_question,189.3
+31,refund_when,When will I get my refund?,when will i get my refund?,1,return_request,0.0
+32,refund_when,refund kab aayega,refund kab aayega,0,return_request,426.7
+33,not_charging,Earbuds not charging,earbuds not charging,1,product_question,0.0
+34,refund_when,When will I get my refund?,when will i get my refund?,1,return_request,0.1
+35,pairing,How do I pair my earbuds?,how do i pair my earbuds?,1,product_question,0.0
+36,order_id,Where is DH-1004?,where is dh-1004?,1,order_status,0.0
+37,return_policy,What is the return policy?,what is the return policy?,1,product_question,0.0
+38,return_policy,What is the return policy?,what is the return policy?,1,product_question,0.0
+39,where_is_my_order,Where is my order?,where is my order?,1,order_status,0.0
+40,where_is_my_order,Where is my order?,where is my order?,1,order_status,0.0
+41,pairing,How do I pair my earbuds?,how do i pair my earbuds?,1,product_question,0.0
+42,cod,Is COD available?,is cod available?,1,product_question,0.0
+43,order_id,Where is DH-1004?,where is dh-1004?,1,order_status,0.0
+44,refund_when,When will I get my refund?,when will i get my refund?,1,return_request,0.0
+45,human,Talk to a human,talk to a human,1,escalate_to_human,0.0
+46,where_is_my_order,where is my order?,where is my order?,1,order_status,0.0
+47,cod,Is COD available?,is cod available?,1,product_question,0.0
+48,where_is_my_order,Where is my order?,where is my order?,1,order_status,0.0
+49,where_is_my_order,Where is my order?,where is my order?,1,order_status,0.0
+50,refund_when,refund status,refund status,1,return_request,0.0
+51,human,I want to speak to someone,i want to speak to someone,0,escalate_to_human,4260.2
+52,where_is_my_order,where is my order,where is my order,0,order_status,143.2
+53,human,talk to a human,talk to a human,1,escalate_to_human,0.0

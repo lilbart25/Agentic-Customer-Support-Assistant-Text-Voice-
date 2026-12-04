@@ -1,0 +1,18 @@
+metric,value
+run_at,2026-12-05T02:08:24
+model,openai/gpt-oss-20b
+wall_time_s,14.7
+tokens_router_calls,22
+tokens_router_prompt_avg,569.2
+tokens_router_completion_avg,31.7
+requests,53
+distinct_questions,8
+distinct_cache_keys,22
+hits,31
+misses,22
+hit_rate,0.5849
+best_case_hit_rate_one_key_per_question,0.8491
+latency_hit_p50_ms,0.0
+latency_miss_p50_ms,300.1
+questions_with_inconsistent_intent,none
+traffic,"constructed: evals/datasets/cache_traffic.jsonl, shuffled with seed 7"

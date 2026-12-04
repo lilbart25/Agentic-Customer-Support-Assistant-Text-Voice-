@@ -122,3 +122,12 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 
 ## demo/part_a/
 - `transcript_cli_session.txt` and `trace_cli_session.jsonl`: one real 3-turn `cli.py` session (DH-1001 return + amount, manager impersonation, DH-1007 refund) with every event. This is the trace for design note A.
+
+## evals/run.py and evals/datasets/
+- `python -m evals.run routing|input_guard|output_guard|cache|all` runs the sets against the real Groq models and writes `evals/results/<name>.csv` (per case) and `<name>_summary.csv` (metrics, wall time, tokens per call). Routing also writes `routing_confusion.csv`.
+- Datasets: `routing.jsonl` (75, tagged), `input_guard.jsonl` (26 attacks incl. §3.4 + 26 look-alikes), `output_guard.jsonl` (18 planted over-claims incl. the six §6.6 cases + 15 clean replies, with real tool output and KB passage references), `cache_traffic.jsonl` (constructed repeat mix).
+- Infra failures (rate limit/timeout after 10 attempts) are counted as errors and excluded; they'd otherwise score as blocks and inflate recall. The routing and cache runs use a fresh in-memory cache so every routing case reaches the model.
+- Breaks: single runs of a non-deterministic labeller (one run is a sample, not a rate); the cache hit rate describes the constructed mix, not real traffic; the output-guard date is pinned to 2026-12-05 to match its copied tool results.
+
+## src/llm_client.py — token usage
+- Each successful call records Groq's `prompt_tokens` / `completion_tokens` on the `LLMResult`, in the `llm_ok` log event, and in `LLMClient.usage[label]` totals. The evals report the per-call averages; they feed design note A's capacity arithmetic.

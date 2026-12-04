@@ -1,0 +1,6 @@
+expected \ dispatched,order_status,return_request,product_question,escalate_to_human,out_of_scope
+order_status,15,0,2,0,0
+return_request,1,14,0,0,0
+product_question,0,0,15,1,0
+escalate_to_human,1,1,0,12,1
+out_of_scope,0,0,1,0,11

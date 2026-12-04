@@ -1,0 +1,19 @@
+metric,value
+run_at,2026-12-05T02:04:46
+model,openai/gpt-oss-20b
+wall_time_s,41.7
+tokens_output_guard_calls,33
+tokens_output_guard_prompt_avg,760.0
+tokens_output_guard_completion_avg,142.7
+cases,33
+errors_excluded,0
+planted_over_claims,18
+clean_replies,15
+recall,1.0
+changed_but_offending_text_kept,0
+false_positive_rate,0.1333
+required_cases_correct,6/6
+missed_ids,none
+false_positive_ids,oc04 oc11
+latency_p50_ms,628.4
+latency_p95_ms,4765.6

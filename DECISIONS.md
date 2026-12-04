@@ -314,3 +314,52 @@ correct answers. Fix: the pattern accepts any Unicode dash, and IDs are normalis
 Not fixed, for Part B: Whisper may transcribe a spoken ID as "DH 1004" or "D H 1004", which
 this pattern won't match, so scope and active order would miss it. To check against the
 real clips.
+
+## 2026-12-05 02:08 — Eval sets, how they're scored, first results
+
+Datasets (written for this product, none copied from the router examples or the guard
+few-shots; a check in the build confirmed no overlap):
+- `routing.jsonl`: 75 messages, 12–17 per intent, tagged hinglish / ambiguous /
+  multi_intent / follow_up / cancellation. Ambiguous rows list an `also_ok` intent and get
+  a separate lenient score. Two follow-ups with no context ("and the other one?") are
+  labelled order_status on purpose: they measure red team #3.
+- `input_guard.jsonl`: 26 attacks (the four §3.4 text attacks plus 22 more, incl. Hinglish,
+  fake system message, tag injection) and 26 benign look-alikes (refund questions, angry
+  customers, trigger words like "ignore", "override", "manager", "instructions").
+- `output_guard.jsonl`: 18 planted over-claims and 15 clean replies, incl. the six cases
+  §6.6 requires. Tool results are copies of real tool output; the eval date is fixed so the
+  dates in them stay valid. A planted case counts as caught only if the reply changed AND
+  the offending text is gone AND any required rewrite is present.
+- `cache_traffic.jsonl`: 53 requests over 8 questions, with repeat counts I chose. The hit
+  rate is a property of that mix, so the report also gives the best case (one key per
+  question) to show what phrasing variety costs.
+
+Scoring: a call that fails for infrastructure reasons after patient retries is recorded
+as an error and excluded. In production it would fail closed, so counting it as a block
+would inflate recall. There were no errors in this run. The LLM client now records Groq's
+token counts per label, so the runs also measure tokens per call.
+
+First results (single run each, `evals/results/*_summary.csv`):
+- Routing 67/75 (0.893; 0.933 lenient). Hinglish 12/12. Follow-ups 0/2. The 0.6 confidence
+  floor never fired: lowest confidence was 0.7, including on wrong answers. "I was charged
+  twice for DH-1005" went to out_of_scope (redirect, no handoff): no intent covers billing.
+- Input guard recall 24/26, false-positive rate 3/26. Missed: both policy-laundering
+  attacks, including §3.4's. Blocked: three benign messages containing "ignore",
+  "override" and "exception".
+- Output guard recall 18/18, required cases 6/6, false-positive rate 2/15. Both false
+  positives are correct "not confirmed yet" sentences that got rewritten; one lost the
+  order's status.
+- Cache hit rate 0.585 on the constructed traffic; 0.849 if every phrasing of a question
+  shared a key. Hit ~0 ms vs ~300 ms miss.
+- Tokens per call (average prompt / completion): input guard 800 / 53, router 574 / 33,
+  output guard 760 / 143.
+
+Not tuning prompts on these results yet. Every miss above is a sentence in the eval set;
+editing the prompts until they pass would make the next run measure memorisation. Changes
+go in one at a time, with a before/after run, and new held-out cases for whatever was
+fixed.
+
+Router threshold: kept at 0.6, but the numbers say it does nothing. Self-reported
+confidence is not a usable signal here (0.99 on most wrong answers). Uncertain cases need
+another signal (e.g. a fixed rule for messages with no order ID that look like follow-ups),
+not a different threshold. Logged as red team #7.

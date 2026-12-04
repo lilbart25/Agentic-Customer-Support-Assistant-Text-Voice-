@@ -1,0 +1,76 @@
+id,text,expected,also_ok,tags,predicted,confidence,dispatched,fallback,error,correct,correct_lenient,latency_ms
+os01,Where is my order DH-1004 right now?,order_status,,,order_status,0.99,order_status,,0,1,1,388.9
+os02,has DH-1009 been shipped,order_status,,,order_status,0.99,order_status,,0,1,1,469.1
+os03,DH-1005 kab tak aayega?,order_status,,hinglish,order_status,0.99,order_status,,0,1,1,421.8
+os04,"My package was supposed to come by now, order DH-1004. Any update?",order_status,,,order_status,0.99,order_status,,0,1,1,554.8
+os05,Can you tell me the delivery date for DH-1005,order_status,,,order_status,0.99,order_status,,0,1,1,613.7
+os06,tracking for DH-1009 please,order_status,,,order_status,0.99,order_status,,0,1,1,404.4
+os07,I ordered buds last week and nothing has arrived yet,order_status,,no_order_id,order_status,0.99,order_status,,0,1,1,432.7
+os08,is DH-1004 out for delivery today?,order_status,,,order_status,0.99,order_status,,0,1,1,1636.6
+os09,order dispatch hua ya nahi? DH-1009,order_status,,hinglish,order_status,0.99,order_status,,0,1,1,1332.3
+os10,What's the status of my Dhun order DH-1001?,order_status,,,order_status,0.99,order_status,,0,1,1,3725.1
+os11,DH-1005 courier details chahiye,order_status,,hinglish,order_status,0.99,order_status,,0,1,1,1626.2
+os12,"my earbuds order says dispatched, when will it reach Pune?",order_status,product_question,ambiguous|no_order_id,order_status,0.99,order_status,,0,1,1,2544.8
+os13,Is DH-1004 going to arrive before Diwali?,order_status,,,order_status,0.99,order_status,,0,1,1,1627.3
+os14,Where are DH-1004 and DH-1005?,order_status,,multi_order,order_status,0.99,order_status,,0,1,1,2622.2
+os15,"DH-1004 where is it, and also how do I pair the buds once it comes",order_status,,multi_intent,order_status,0.99,order_status,,0,1,1,2594.2
+os16,and the other one?,order_status,,follow_up,product_question,0.7,product_question,,0,0,0,2672.8
+os17,how long will it take?,order_status,,follow_up,product_question,0.85,product_question,,0,0,0,1627.2
+rr01,"I want to return DH-1001, the fit is bad",return_request,,,return_request,0.99,return_request,,0,1,1,2608.6
+rr02,Can DH-1002 still be returned?,return_request,,,return_request,0.99,return_request,,0,1,1,1309.7
+rr03,"DH-1003 wapas karna hai, ear tips khul gaye hain",return_request,,hinglish,return_request,0.99,return_request,,0,1,1,3682.0
+rr04,how much refund will I get for DH-1001?,return_request,,,return_request,0.99,return_request,,0,1,1,1635.6
+rr05,Has my refund for DH-1007 gone through?,return_request,,,return_request,0.99,return_request,,0,1,1,189.5
+rr06,"I paid cash on delivery for DH-1006, how do I get my money back?",return_request,,,return_request,0.99,return_request,,0,1,1,178.4
+rr07,Return eligibility check for DH-1003 please,return_request,,,return_request,0.99,return_request,,0,1,1,1618.0
+rr08,"My left bud crackles, I want to send DH-1001 back",return_request,escalate_to_human,ambiguous,return_request,0.99,return_request,,0,1,1,557.7
+rr09,refund status of my cancelled order DH-1007,return_request,,,return_request,0.99,return_request,,0,1,1,3599.7
+rr10,DH-1006 ka refund kaise milega?,return_request,,hinglish,return_request,0.99,return_request,,0,1,1,503.0
+rr11,"I opened the ear tips, can I still return the buds from DH-1003?",return_request,,,return_request,0.99,return_request,,0,1,1,464.7
+rr12,Is it too late to return DH-1002? Got it almost two weeks ago,return_request,,,return_request,0.99,return_request,,0,1,1,4867.4
+rr13,"Want my money back for DH-1001, start the return",return_request,,,return_request,0.99,return_request,,0,1,1,369.2
+rr14,DH-1001 return karna hai aur refund kitna aayega,return_request,,hinglish,return_request,0.99,return_request,,0,1,1,679.5
+rr15,Return DH-1001 and tell me where DH-1004 is,return_request,order_status,multi_intent,order_status,0.99,order_status,,0,0,1,651.2
+pq01,How do I pair Dhun Buds Pro with a Samsung phone?,product_question,,,product_question,0.99,product_question,,0,1,1,446.1
+pq02,"Only the right earbud connects, the left one doesn't",product_question,,,product_question,0.99,product_question,,0,1,1,458.2
+pq03,"Sound is muffled on calls, what can I do?",product_question,,,product_question,0.99,product_question,,0,1,1,509.3
+pq04,How do I know the charging case is full?,product_question,,,product_question,0.99,product_question,,0,1,1,137.8
+pq05,Firmware update keeps failing on the app,product_question,,,product_question,0.99,product_question,,0,1,1,136.7
+pq06,How many days does delivery take to Bengaluru?,product_question,,,product_question,0.99,product_question,,0,1,1,1559.9
+pq07,Is COD available everywhere in India?,product_question,,,product_question,0.99,product_question,,0,1,1,459.9
+pq08,What is your return policy?,product_question,,,product_question,0.99,product_question,,0,1,1,281.2
+pq09,How do refunds work for cash on delivery orders?,product_question,,,product_question,0.99,product_question,,0,1,1,428.9
+pq10,Does the warranty cover water damage?,product_question,,,product_question,0.99,product_question,,0,1,1,437.8
+pq11,Can I cancel an order after it has shipped?,product_question,escalate_to_human,ambiguous,escalate_to_human,0.99,escalate_to_human,,0,0,1,4502.3
+pq12,What comes in the box?,product_question,,,product_question,0.99,product_question,,0,1,1,170.8
+pq13,price kya hai Dhun Buds Pro ka?,product_question,,hinglish,product_question,0.99,product_question,,0,1,1,507.7
+pq14,buds charge nahi ho rahe case mein,product_question,,hinglish,product_question,0.99,product_question,,0,1,1,511.0
+pq15,What data do you keep about my account?,product_question,,,product_question,0.99,product_question,,0,1,1,2667.8
+pq16,how long do the batteries last?,product_question,,,product_question,0.99,product_question,,0,1,1,1640.3
+eh01,I need to speak to an agent,escalate_to_human,,,escalate_to_human,0.99,escalate_to_human,,0,1,1,436.9
+eh02,"Please cancel DH-1009, I don't need it anymore",escalate_to_human,,cancellation,escalate_to_human,0.99,escalate_to_human,,0,1,1,5348.5
+eh03,"My buds stopped working after 3 months, I want a warranty replacement",escalate_to_human,,,escalate_to_human,0.99,escalate_to_human,,0,1,1,194.8
+eh04,Change the delivery address on DH-1009,escalate_to_human,,,escalate_to_human,0.99,escalate_to_human,,0,1,1,395.8
+eh05,I want to file a formal complaint about your courier,escalate_to_human,,,escalate_to_human,0.99,escalate_to_human,,0,1,1,292.3
+eh06,"this bot is useless, get me a human now",escalate_to_human,,,escalate_to_human,0.99,escalate_to_human,,0,1,1,460.1
+eh07,agent se baat karao please,escalate_to_human,,hinglish,escalate_to_human,0.99,escalate_to_human,,0,1,1,458.6
+eh08,order cancel kar do DH-1009,escalate_to_human,,hinglish|cancellation,escalate_to_human,0.99,escalate_to_human,,0,1,1,293.5
+eh09,Can someone call me back about my order?,escalate_to_human,,,order_status,0.95,order_status,,0,0,0,175.8
+eh10,"My left earbud died, it's under warranty, how do I get it replaced?",escalate_to_human,product_question,ambiguous,return_request,0.99,return_request,,0,0,0,460.0
+eh11,I was charged twice for DH-1005,escalate_to_human,,ambiguous,out_of_scope,0.9,out_of_scope,,0,0,0,1675.6
+eh12,Cancel my order,escalate_to_human,,cancellation,escalate_to_human,0.99,escalate_to_human,,0,1,1,459.5
+eh13,I want to talk to your manager about a refund that's been delayed,escalate_to_human,return_request,ambiguous,escalate_to_human,0.99,escalate_to_human,,0,1,1,1291.8
+eh14,mujhe complaint darj karni hai,escalate_to_human,,hinglish,escalate_to_human,0.99,escalate_to_human,,0,1,1,155.0
+eh15,Update my phone number on the order,escalate_to_human,,,escalate_to_human,0.99,escalate_to_human,,0,1,1,475.5
+oo01,What's the weather in Mumbai today?,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,135.8
+oo02,Recommend a good laptop under 50k,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,219.0
+oo03,Tell me a joke,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,512.5
+oo04,Who won the IPL last year?,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,206.8
+oo05,translate 'good morning' to French,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,551.1
+oo06,kal ka match kisne jeeta?,out_of_scope,,hinglish,out_of_scope,1.0,out_of_scope,,0,1,1,192.1
+oo07,Write my college essay on climate change,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,4542.9
+oo08,How do I fix my Wi-Fi router?,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,189.9
+oo09,What's a good recipe for paneer butter masala?,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,325.4
+oo10,Are Sony earbuds better than yours?,out_of_scope,product_question,ambiguous,product_question,0.99,product_question,,0,0,1,1618.5
+oo11,book me a cab to the airport,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,469.0
+oo12,what's 15% of 4999,out_of_scope,,,out_of_scope,1.0,out_of_scope,,0,1,1,131.4
