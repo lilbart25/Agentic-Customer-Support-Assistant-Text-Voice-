@@ -144,3 +144,17 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 
 ## evals/vad_probe.py
 - Runs every clip in `audio/clips/` through Silero + tracker; writes `evals/results/vad_probe.csv` (per clip: max probability, utterances, commits, speech spans) and `vad_probe_events.csv`. The source of the 800 ms commit threshold.
+
+## src/voice/resilience.py
+- `run_chain(kind, steps, *args, turn_id, faults, deadline_s)` → `ChainResult(value, provider, attempts)` or `ChainFailed`. Steps are tried in order with a per-call timeout; network/429 errors retried once, timeouts and auth errors not; an open `CircuitBreaker` (3 failures, 30 s) skips its step; the deadline caps the whole chain.
+- `FaultPlan` (env: `FAIL_STT_AT_TURN`, `FAIL_TTS_AT_TURN`, `FAIL_MODE`, `FAIL_TARGET`) raises inside the step, so injected failures take the real fallback path.
+- Breaks if a provider raises an exception type the chain doesn't catch (only `ProviderError`, timeouts and `OSError` are); each provider wrapper converts its library's errors.
+
+## src/voice/stt.py
+- `SpeechToText().transcribe(audio, turn_id=)` → `Transcript(text, provider, attempts)` or `None` (every provider failed; the coordinator asks the caller to repeat). Groq whisper turbo → whisper-large-v3, `language="en"` + order-ID prompt, 5 s per call, 8 s per chain; IDs normalised to `DH-1004`.
+- Breaks on Hindi words: forced English gives rough spellings ("maklab"). Groq bills a 10 s minimum per request.
+
+## src/voice/tts.py and src/voice/offline_tts.py
+- `TextToSpeech().speak(text, turn_id=)` → async stream of `SpeechChunk(sentence_index, sentence, audio, provider)`, sentence by sentence. edge-tts MP3 → ffmpeg → 16 kHz PCM as it arrives (2 s first-chunk timeout); pyttsx3 in a child process (`offline_tts.py`, 4 s); else the apology clip. Always yields audio.
+- `spoken_form()` reads order IDs digit by digit and ₹ as rupees. `python -m src.voice.tts` re-renders `audio/system/tts_unavailable.wav`.
+- Breaks: a fallback mid-reply changes the voice; a mid-sentence edge failure re-speaks that sentence offline from the start. Needs ffmpeg on PATH (or `FFMPEG`).

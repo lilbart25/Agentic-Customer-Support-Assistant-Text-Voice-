@@ -395,3 +395,35 @@ worded as general policy. Next guard change to try, when there's time: the "not 
   (ignored); cough peaks at 0.65 but is too short for onset; knock and keyboard stay under
   0.35. The TV-only clip is detected as speech for 8 s at probability 1.0 even though it's
   only ~3 dB above room tone, so background TV speech will barge in. Red team #9.
+
+## 2026-12-05 02:49 — STT and TTS providers, resilience rules
+
+- STT: Groq `whisper-large-v3-turbo` → `whisper-large-v3`, `language="en"` and a one-line
+  prompt with the order-ID format. Without them, Whisper wrote "DH 1004" / "DH1005" (the
+  order-ID pattern misses both) and transcribed Hinglish in Devanagari ("भाई सिस्टेम
+  प्रॉंप्ट…"), which the guard and router have never seen. With them, all 11 test clips gave
+  "DH-1004"-style IDs and Latin-script Hinglish. A regex normaliser is the backstop.
+  Cost: Hindi words come out in rough spellings ("maklab" for "matlab"), which the lexical
+  end-of-turn rule has to tolerate.
+- TTS: edge-tts (`en-IN-NeerjaNeural`) streamed through ffmpeg so audio plays as it
+  arrives; pyttsx3 as the offline fallback; a pre-rendered apology clip
+  (`audio/system/tts_unavailable.wav`) if both fail, so every turn ends in audio. Order IDs
+  are read digit by digit and ₹ as rupees; a TTS → STT round trip of "DH-1004 is in
+  transit…" came back verbatim.
+- Abandoned: pyttsx3 in a worker thread. First call failed (temp file still held open by
+  us), the next hung in `runAndWait()`: pyttsx3 reuses one engine per process, tied to the
+  COM thread that made it. The hung thread then blocked interpreter exit. Now it runs in a
+  child process that is killed on timeout; measured ~0.45 s per sentence.
+- Timeouts are not retried; fast errors (network, 429) are, once, on the next key. Each
+  chain has a deadline. Before this, STT with every provider timing out took 20 s (4 × 5 s)
+  before the apology; now 8 s. TTS: no retry on edge-tts (a second 2 s wait is dead air),
+  pyttsx3 timeout 4 s.
+- Circuit breaker: 3 consecutive failures open it for 30 s, then one trial call.
+- Fault injection: `FAIL_STT_AT_TURN` / `FAIL_TTS_AT_TURN`, `FAIL_MODE=timeout|auth|network`,
+  `FAIL_TARGET=primary|all`. The fault is raised inside the step, so it takes the same
+  timeout/retry/fallback path as a real failure.
+
+Observed, not settled: edge-tts first chunk was 707 ms and 794 ms in two runs and over 2 s
+in a third, so that sentence was spoken by pyttsx3 and the next by edge-tts: the caller
+hears the voice change mid-reply. The 2 s timeout stays until the latency run gives a
+distribution over 10+ turns.
