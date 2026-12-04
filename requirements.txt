@@ -6,3 +6,8 @@ faiss-cpu==1.16.0
 numpy==2.4.6
 langchain==1.5.2
 langchain-groq==1.2.1
+silero-vad==6.3
+sounddevice==0.5.6
+soundfile==0.14.0
+edge-tts==7.4.2
+pyttsx3==2.99

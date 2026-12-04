@@ -373,3 +373,25 @@ replies changed 2, 3, 3 of 15: oc04 and oc11 every run, oc05 in 2 of 3. All thre
 now described as phrasing-dependent rather than random: the live miss came from a reply
 worded as general policy. Next guard change to try, when there's time: the "not confirmed
 = no claim" labeller rule from red team #8, judged against this same 3-run measure.
+
+## 2026-12-05 02:29 — VAD: Silero frames, thresholds checked on the real clips
+
+- Clips converted from 48 kHz stereo to 16 kHz mono with ffmpeg (both channels were
+  identical, so nothing lost). ffmpeg installed via winget; it's also needed later to decode
+  edge-tts MP3.
+- Frames are 32 ms (512 samples), not the 30 ms planned: Silero v6 only accepts 512-sample
+  windows at 16 kHz.
+- Onset 250 ms, pause 300 ms, end (hangover) 600 ms, speech threshold 0.5 with 0.35 to stay
+  in speech. The tracker runs on the audio's own frame clock, not the wall clock, so the
+  scenario runs and unit tests are deterministic.
+- Commit (duck → interrupt) raised from 500 to 800 ms after `python -m evals.vad_probe`:
+  the false-start "umm" in fs01 is 704 ms of speech, so at 500 ms it interrupted on its own
+  and scenario 4a would have split into two turns. Fillers measured 448 ms (hmm) and 704 ms
+  (umm); the three real interruptions 1.3–2.7 s. Ducking still happens at onset (256 ms),
+  so playback pauses just as fast; only the decision to drop the rest waits. Cost: a short
+  "stop!" or "no" under 800 ms ducks and then resumes. Five samples is a small basis; the
+  number should be re-measured on more speakers. Red team #10.
+- Probe also showed: the recorder click at the start of every clip scores 0.09–0.15
+  (ignored); cough peaks at 0.65 but is too short for onset; knock and keyboard stay under
+  0.35. The TV-only clip is detected as speech for 8 s at probability 1.0 even though it's
+  only ~3 dB above room tone, so background TV speech will barge in. Red team #9.

@@ -210,3 +210,38 @@ including one saying there isn't one yet. Seen in live runs too, not consistentl
 type none, backed by the regex safety net (which still checks any date, weekday or amount
 in that sentence). Must be re-run against the planted set, since "no fixed date, but it'll
 come Tuesday" is exactly the kind of sentence that rule could let through.
+
+## 9. Background TV speech triggers barge-in (observed, VAD probe)
+
+**Where:** `src/voice/vad.py`. **Input:** `audio/clips/bg01_tv_only.wav`, a TV playing in
+the room, no caller speech, only ~3 dB above room tone.
+
+**Result** (`evals/results/vad_probe.csv`): Silero scores it as speech from 2.9 s to 10.9 s
+at probability 1.0; one utterance, committed. During playback this would interrupt the
+assistant and send the TV audio to STT as the caller's turn.
+
+**Why:** a VAD answers "is someone speaking?", not "is the caller speaking?". It is
+designed to be level-independent, which is also why quiet TV counts.
+
+**Why not fixed:** telling the caller from other voices needs speaker verification or
+near-field cues (energy relative to the caller's own level, a directional mic), none of
+which a single laptop mic and a frame-level VAD provide.
+
+**Fix to try:** enrol the caller's voice on the first turn and require a speaker-embedding
+match before commit; cheaper first step: require the onset energy to be within some dB of
+the caller's measured speech level.
+
+## 10. Short interruptions ("stop!", "no") don't interrupt (candidate)
+
+**Where:** `src/voice/vad.py`, commit threshold 800 ms.
+
+**Expected:** a one-word interruption under ~800 ms of speech ducks playback at 256 ms, then
+the pause before commit counts as a blip and playback resumes. The caller has to say more
+("no, wait, stop") to get through.
+
+**Why:** the threshold was raised from 500 ms so a 704 ms "umm" doesn't interrupt (see
+DECISIONS 02:29). Fillers and one-word commands overlap in length, so no duration threshold
+separates them.
+
+**Fix to try:** in the ducked state, transcribe the first ~500 ms and commit on command words
+("stop", "wait", "no", "ruko"), resume on fillers ("umm", "hmm", "matlab").

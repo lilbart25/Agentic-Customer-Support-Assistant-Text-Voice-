@@ -132,3 +132,15 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 
 ## src/llm_client.py — token usage
 - Each successful call records Groq's `prompt_tokens` / `completion_tokens` on the `LLMResult`, in the `llm_ok` log event, and in `LLMClient.usage[label]` totals. The evals report the per-call averages; they feed design note A's capacity arithmetic.
+
+## src/voice/audio.py
+- The voice format: 16 kHz mono float32. `load_clip(path)` refuses other rates/channel counts instead of resampling silently; `frames(audio)` splits into 512-sample (32 ms) frames, zero-padding the last.
+- Breaks if a clip isn't converted first (ffmpeg -ar 16000 -ac 1).
+
+## src/voice/vad.py
+- `SileroVAD.prob(frame)` → speech probability for one 32 ms frame (stateful, `reset()` between streams). `VadTracker(config).update(prob)` → events: onset (250 ms speech), commit (800 ms speech), pause (300 ms silence), resume, end (600 ms hangover; exactly one per onset).
+- Pure tracker, frame clock not wall clock: unit-tested on scripted probabilities, deterministic in scenario runs.
+- Breaks on other people's speech (TV counts as speech, red team #9) and on one-word interruptions shorter than the commit threshold (#10).
+
+## evals/vad_probe.py
+- Runs every clip in `audio/clips/` through Silero + tracker; writes `evals/results/vad_probe.csv` (per clip: max probability, utterances, commits, speech spans) and `vad_probe_events.csv`. The source of the 800 ms commit threshold.
