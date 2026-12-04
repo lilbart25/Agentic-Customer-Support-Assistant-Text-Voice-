@@ -16,12 +16,10 @@ import re
 
 from src.agents.common import require_checked
 from src.models import AgentReply, Passage
-from src.agents.retrieval import Retriever
+from src.retrieval import SIMILARITY_FLOOR, TOP_K, Retriever
 from src.llm_client import LARGE_MODEL, LLMClient, LLMError
 from src.log import log_event
 
-TOP_K = 4
-SIMILARITY_FLOOR = 0.55  # chosen from evals/results/retrieval_probe.csv, see DECISIONS.md
 
 NO_INFO = "I don't have that information. I can connect you to someone from our team if you'd like."
 UNAVAILABLE = "Sorry, I can't look that up right now. I can connect you to someone from our team."

@@ -9,8 +9,7 @@ import csv
 import json
 from pathlib import Path
 
-from src.agents.rag_agent import SIMILARITY_FLOOR, TOP_K
-from src.agents.retrieval import Retriever, load_kb
+from src.retrieval import SIMILARITY_FLOOR, TOP_K, Retriever, load_kb
 
 ROOT = Path(__file__).resolve().parent
 DATASET = ROOT / "datasets" / "retrieval_probe.jsonl"

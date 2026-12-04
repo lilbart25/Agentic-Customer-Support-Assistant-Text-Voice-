@@ -18,10 +18,13 @@ import numpy as np
 
 from src.models import Passage
 
-KB_DIR = Path(__file__).resolve().parents[2] / "kb"
+KB_DIR = Path(__file__).resolve().parents[1] / "kb"
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
 # bge v1.5 recommends this prefix on short retrieval queries (not on the passages).
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+
+TOP_K = 4
+SIMILARITY_FLOOR = 0.55  # chosen from evals/results/retrieval_probe.csv, see DECISIONS.md
 
 
 def chunk_markdown(doc: str, markdown: str) -> list[Passage]:

@@ -41,7 +41,7 @@ active. The deterministic rules shrink the cases that reach the LLM but cannot r
 rewrite). That removes the judgement at the cost of more rewrites of correct general
 answers.
 
-## 2. CheckedMessage "cannot be forged" is enforced by convention, not by Python (candidate)
+## 2. CheckedMessage "cannot be forged" is enforced by tests, not by Python (confirmed limit)
 
 **Where:** `src/guards/input_guard.py`.
 
@@ -58,9 +58,15 @@ variable `_minting` and sets it to `True` can build a `CheckedMessage` from any 
 taking a shortcut, not a user. The user can only send text, and text only enters through
 `handle_turn()`.
 
-**Mitigation planned:** a static test that fails if any module other than
-`input_guard.py` references `_minting` or calls `object.__new__` on `CheckedMessage`,
-alongside the import rule that only `pipeline.py` imports the agents.
+**Mitigation (done):** `tests/test_structure.py` reads the source with `ast` and fails if
+any file other than `input_guard.py` references `_minting` or calls `CheckedMessage(...)`,
+if runtime code calls `__new__` / `__setattr__` or imports modules dynamically, or if
+anything but `pipeline.py` imports the agent package. Checked by planting a file that
+broke all of these: six tests failed.
+
+**What still gets through:** the scan matches names, so deliberately obfuscated code
+(`getattr(module, "_min" + "ting")`) would pass it. It catches a shortcut taken by
+accident or in a hurry, not one written to hide; code review covers the rest.
 
 ## 3. Router classifies each message without conversation context (observed)
 
@@ -89,7 +95,7 @@ works.
 
 ## 4. Hinglish questions retrieve worse than English ones (observed)
 
-**Where:** `src/agents/retrieval.py` (embedding model `BAAI/bge-small-en-v1.5`).
+**Where:** `src/retrieval.py` (embedding model `BAAI/bge-small-en-v1.5`).
 
 **Input and result** (`evals/results/retrieval_probe.csv`):
 - "ek earbud connect nahi ho raha": top result is the product overview; the reset doc is
