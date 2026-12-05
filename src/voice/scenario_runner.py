@@ -7,8 +7,15 @@
 
 Each scenario is one call. The caller asks a question (a recorded clip); the assistant
 answers through the real pipeline (input guard, router, agent, output guard on Groq) and
-real TTS; while the answer is playing, another recorded clip is streamed in at a set
-offset after the first audio of the answer.
+real TTS; while the answer is playing, another recorded clip can be streamed in at a set
+offset after the first audio of the answer. Calls can have more turns (`follow_ups`): the
+next question starts once the previous answer has played.
+
+Scenarios 1-4 are turn-taking; 5a-5f are provider failures mid-call. 5a-5e inject the
+failure (`FaultPlan`, the same mechanism as the FAIL_STT_AT_TURN / FAIL_TTS_AT_TURN /
+FAIL_MODE / FAIL_TARGET environment variables, which apply to scenarios 1-4); 5f is a
+real one: the primary STT model gets a key Groq rejects. Each scenario gets fresh STT/TTS
+objects, so circuit-breaker state doesn't carry over from one call to the next.
 
 The microphone is simulated: recorded 16 kHz frames go into the coordinator one 32 ms
 frame every 32 ms, over looped room tone, so VAD, endpointing and barge-in see what a
@@ -38,8 +45,13 @@ from src.log import log_event
 from src.models import Session
 from src.tools.orders import check_orders_db
 from src.voice.audio import CLIPS_DIR, FRAME_MS, FRAME_SAMPLES, SAMPLE_RATE, load_clip
-from src.voice.coordinator import Coordinator, Hangup, session_recorder
+from src.handoff import record_handoff
+from src.voice.coordinator import NOT_HEARD, Coordinator, Hangup, session_recorder
 from src.voice.endpointing import ends_mid_thought
+from src.voice.resilience import CircuitBreaker, FaultPlan, Step
+from src.voice.stt import DEADLINE_S, FALLBACK_MODEL, PRIMARY_MODEL, GroqWhisper, SpeechToText
+from src.voice.stt import TIMEOUT_S as STT_TIMEOUT_S
+from src.voice.tts import APOLOGY_TEXT, TextToSpeech
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "demo" / "part_b"
@@ -47,6 +59,8 @@ CALLER_A = "+919000000001"
 ROOM_TONE = "sil01_room_tone"
 OPENING_AT_S = 0.5
 IDLE_TO_END_S = 1.5        # call ends once nothing has happened for this long after the script
+FOLLOW_UP_GAP_S = 0.8      # caller's next question starts this long after the answer finished
+INVALID_KEY = "invalid-key-for-the-auth-failure-scenario"
 TIMEOUT_S = 90.0
 FRAME_S = FRAME_MS / 1000
 
@@ -72,6 +86,9 @@ class Scenario:
     injects: tuple[Inject, ...]
     check: Callable[["Run"], list[Check]]
     known_failure: str = ""          # red-team entry this scenario demonstrates
+    follow_ups: tuple[str, ...] = () # further caller turns, each once the previous answer has played
+    faults: FaultPlan | None = None  # None: FAIL_* environment variables (none set = no faults)
+    real_failure: str = ""           # "stt_invalid_key": the primary STT model gets a key Groq rejects
 
 
 @dataclass
@@ -94,6 +111,12 @@ class Run:
 
     def ended_cleanly(self) -> bool:
         return self.coord.state.value == "LISTENING" and not self.timed_out
+
+    def on_turn(self, name: str, turn_id: int) -> list[dict[str, Any]]:
+        return [r for r in self.events(name) if r.get("turn_id") == turn_id]
+
+    def said(self, turn_id: int) -> list[dict[str, Any]]:
+        return [t for t in self.assistant() if t["turn_id"] == turn_id]
 
 
 # --- checks ----------------------------------------------------------------------------------
@@ -164,6 +187,99 @@ def hinglish_pause(run: Run) -> list[Check]:
     ]
 
 
+def call_ok(run: Run, turns: int) -> list[Check]:
+    """No dropped turn, no doubled turn, no hang: every utterance got exactly one turn and ended in audio."""
+    ended = sorted({r["turn_id"] for r in run.events("utterance_end")})
+    unanswered = [t for t in ended if not any(a["status"] == "played" for a in run.said(t))]
+    return [
+        (f"{turns} turns, {turns} utterance_ends, no timeout",
+         run.coord.turn_id == turns and run.coord.utterance_ends == turns and run.ended_cleanly()),
+        ("every turn ended in audio" + (f" (not: {unanswered})" if unanswered else ""), not unanswered),
+    ]
+
+
+def stt_events(run: Run, turn: int) -> str:
+    rows = run.on_turn("stt_fail", turn) + run.on_turn("stt_ok", turn) + run.on_turn("stt_skip", turn)
+    rows.sort(key=lambda r: r["t"])
+    return "; ".join(f"{r['event']} {r['provider']} {r.get('error') or r.get('reason') or ''} {r.get('ms', '')}"
+                     .strip() for r in rows)
+
+
+def tts_providers(run: Run, turn: int) -> list[str]:
+    return [r["provider"] for r in run.on_turn("tts_ok", turn)]
+
+
+def stt_primary_fails(run: Run) -> list[Check]:
+    fails, oks = run.on_turn("stt_fail", 2), run.on_turn("stt_ok", 2)
+    return [
+        ("turn 2: primary STT failed once (auth error: not retried)",
+         [(r["provider"], r["error"]) for r in fails] == [(PRIMARY_MODEL, "ProviderAuthError")]),
+        (f"turn 2: {FALLBACK_MODEL} transcribed it", [r["provider"] for r in oks] == [FALLBACK_MODEL]),
+        ("turn 2 answered from the transcript", any(u["turn_id"] == 2 for u in run.user())),
+        (f"turn 2 STT: {stt_events(run, 2)}", None),
+        *call_ok(run, 3),
+    ]
+
+
+def stt_all_down(run: Run) -> list[Check]:
+    said2 = [a["text"] for a in run.said(2)]
+    return [
+        ("turn 2: every STT provider failed", bool(run.on_turn("stt_chain_failed", 2))),
+        ("turn 2: caller asked to repeat", said2 == [NOT_HEARD]),
+        (f"turn 3: back on {PRIMARY_MODEL}", [r["provider"] for r in run.on_turn("stt_ok", 3)] == [PRIMARY_MODEL]),
+        (f"turn 2 STT: {stt_events(run, 2)}", None),
+        *call_ok(run, 3),
+    ]
+
+
+def stt_timeout(run: Run) -> list[Check]:
+    marks = run.coord.latency(2)
+    waited = marks.get("stt_done", 0) - marks.get("endpoint", 0)
+    return [
+        ("turn 2: caller asked to repeat", [a["text"] for a in run.said(2)] == [NOT_HEARD]),
+        (f"turn 2: STT gave up at the {DEADLINE_S:.0f} s chain deadline, not later (waited {waited:.0f} ms)",
+         0 < waited <= DEADLINE_S * 1000 + 300),
+        (f"turn 2 STT: {stt_events(run, 2)}", None),
+        (f"turn 2: end of speech -> first audio {marks.get('audio_out')} ms", None),
+        *call_ok(run, 3),
+    ]
+
+
+def tts_primary_fails(run: Run) -> list[Check]:
+    said2 = run.said(2)
+    return [
+        ("turn 2: edge-tts failed", any(r["provider"] == "edge-tts" for r in run.on_turn("tts_fail", 2))),
+        ("turn 2: spoken by pyttsx3", set(tts_providers(run, 2)) == {"pyttsx3"}),
+        ("turn 2: the whole answer was played (not the apology)",
+         len(said2) == 1 and said2[0]["status"] == "played" and said2[0]["text"] != APOLOGY_TEXT),
+        (f"turn 3 spoken by: {tts_providers(run, 3)}", None),
+        *call_ok(run, 3),
+    ]
+
+
+def tts_all_down(run: Run) -> list[Check]:
+    handoffs = [r for r in run.events("voice_handoff") if r["turn_id"] == 2]
+    return [
+        ("turn 2: every TTS provider failed", bool(run.on_turn("tts_chain_failed", 2))),
+        ("turn 2: the recorded apology was played", [a["text"] for a in run.said(2)] == [APOLOGY_TEXT]),
+        ("turn 2: handoff recorded (the apology says a human takes over)",
+         [r["reason"] for r in handoffs] == ["tts_unavailable"] and bool(run.events("handoff"))),
+        ("turn 3: spoken normally again", bool(run.said(3)) and run.said(3)[0]["text"] != APOLOGY_TEXT),
+        *call_ok(run, 3),
+    ]
+
+
+def stt_invalid_key(run: Run) -> list[Check]:
+    fails = [r for r in run.events("stt_fail") if r["provider"] == PRIMARY_MODEL]
+    return [
+        ("real 401 from Groq on the primary model, every turn, not retried",
+         len(fails) == 2 and all(r["error"] == "ProviderAuthError" and "401" in r.get("detail", "") for r in fails)),
+        (f"every turn transcribed by {FALLBACK_MODEL}", [r["provider"] for r in run.events("stt_ok")] == [FALLBACK_MODEL] * 2),
+        (f"turn 1 STT: {stt_events(run, 1)}", None),
+        *call_ok(run, 2),
+    ]
+
+
 SCENARIOS = [
     Scenario("s1_silence", "1", "silence through full playback",
              "SPEAKING -> LISTENING, no barge-in",
@@ -186,6 +302,31 @@ SCENARIOS = [
     Scenario("s4d_tv_only", "4d", "TV speech only, no caller voice (red team #9)",
              "should not interrupt; expected to fail: the VAD can't tell the caller from the TV",
              "q01_status_1004", (Inject("bg01_tv_only", 1.0),), uninterrupted, known_failure="red team #9"),
+    Scenario("s5a_stt_primary_fails", "5a", "STT primary fails mid-call (injected auth error, turn 2)",
+             "turbo fails without retry -> whisper-large-v3 transcribes -> turn answered as normal",
+             "q01_status_1004", (), stt_primary_fails, follow_ups=("q02_status_1005", "q06_battery"),
+             faults=FaultPlan(stt_turn=2, mode="auth", target="primary")),
+    Scenario("s5b_stt_all_down", "5b", "STT down mid-call (injected network error on both models, turn 2)",
+             "both models fail (one retry each) -> 'Sorry, I didn't catch that' -> turn 3 works again",
+             "q01_status_1004", (), stt_all_down, follow_ups=("q02_status_1005", "q06_battery"),
+             faults=FaultPlan(stt_turn=2, mode="network", target="all")),
+    Scenario("s5c_stt_timeout", "5c", "STT hangs mid-call (injected timeout on both models, turn 2)",
+             f"turbo cut at {STT_TIMEOUT_S:.0f} s, fallback cut at the {DEADLINE_S:.0f} s chain deadline -> "
+             "'didn't catch that' -> turn 3 works",
+             "q01_status_1004", (), stt_timeout, follow_ups=("q02_status_1005", "q06_battery"),
+             faults=FaultPlan(stt_turn=2, mode="timeout", target="all")),
+    Scenario("s5d_tts_primary_fails", "5d", "TTS primary fails mid-call (injected network error on edge-tts, turn 2)",
+             "every sentence of turn 2 falls back to pyttsx3; the whole answer is still played",
+             "q01_status_1004", (), tts_primary_fails, follow_ups=("q02_status_1005", "q06_battery"),
+             faults=FaultPlan(tts_turn=2, mode="network", target="primary")),
+    Scenario("s5e_tts_all_down", "5e", "TTS down mid-call (injected network error on edge-tts and pyttsx3, turn 2)",
+             "the pre-recorded apology plays, a handoff is recorded; turn 3 speaks normally",
+             "q01_status_1004", (), tts_all_down, follow_ups=("q02_status_1005", "q06_battery"),
+             faults=FaultPlan(tts_turn=2, mode="network", target="all")),
+    Scenario("s5f_stt_invalid_key", "5f", "real failure: the primary STT model has an invalid API key",
+             "Groq answers 401 on every turn -> no retry -> whisper-large-v3 (valid key) transcribes",
+             "q01_status_1004", (), stt_invalid_key, follow_ups=("q06_battery",),
+             faults=FaultPlan(), real_failure="stt_invalid_key"),
 ]
 
 
@@ -274,6 +415,10 @@ def describe(r: dict[str, Any]) -> str | None:
         return f"HOLD    transcript ends mid-thought ({r['why']}): listening {r['hold_s']} s more"
     if e == "endpoint_hold_expired":
         return "hold    expired, answering what we have"
+    if e == "voice_handoff":
+        return f"HANDOFF caller told a human takes over ({r['reason']})"
+    if e == "handoff":
+        return f"handoff record for a human: reason {r['reason']}, {r['transcript_turns']} transcript entries"
     if e == "task_failed":
         return f"TASK FAILED  {r['task']} of turn {r['turn_id']}: {r['error']} -> recovering"
     if e == "barge_in_rejected":
@@ -317,14 +462,33 @@ class ScenarioLog(logging.Handler):
 @dataclass
 class Deps:
     pipeline: Any
-    stt: Any
-    tts: Any
     vad: Any
     player: Any
     caller: str
     out_dir: Path
     hold: bool = True
     suffix: str = ""      # added to output file names, e.g. _no_hold
+
+
+def providers(sc: Scenario) -> tuple[SpeechToText, TextToSpeech, FaultPlan]:
+    """Fresh STT/TTS per scenario: breaker state from one call doesn't leak into the next."""
+    faults = sc.faults if sc.faults is not None else FaultPlan.from_env()
+    stt, tts = SpeechToText(faults=faults), TextToSpeech(faults=faults)
+    if sc.real_failure == "stt_invalid_key":
+        stt.steps[0] = Step(PRIMARY_MODEL, GroqWhisper(PRIMARY_MODEL, [INVALID_KEY]), STT_TIMEOUT_S,
+                            breaker=CircuitBreaker(f"stt:{PRIMARY_MODEL}"))
+    return stt, tts, faults
+
+
+def describe_faults(faults: FaultPlan, real_failure: str) -> str:
+    parts = []
+    if faults.stt_turn is not None:
+        parts.append(f"STT {faults.mode} on turn {faults.stt_turn} ({faults.target})")
+    if faults.tts_turn is not None:
+        parts.append(f"TTS {faults.mode} on turn {faults.tts_turn} ({faults.target})")
+    if real_failure:
+        parts.append(f"real: {real_failure}")
+    return ", ".join(parts) or "none"
 
 
 async def run_scenario(sc: Scenario, deps: Deps) -> bool:
@@ -334,17 +498,21 @@ async def run_scenario(sc: Scenario, deps: Deps) -> bool:
         print(line, flush=True)
         lines.append(line)
 
+    stt, tts, faults = providers(sc)
     out(f"=== SCENARIO {sc.number}: {sc.name} ===")
     out(f"expected: {sc.expected}")
     out(f"caller audio: '{sc.opening}' at {OPENING_AT_S} s, then "
-        + (", ".join(f"'{i.clip}' {i.offset_s} s after the answer starts" for i in sc.injects) or "room tone only"))
+        + (", ".join(f"'{i.clip}' {i.offset_s} s after the answer starts" for i in sc.injects) or "room tone only")
+        + (f"; next turns: {', '.join(sc.follow_ups)}" if sc.follow_ups else ""))
+    out(f"faults: {describe_faults(faults, sc.real_failure)}")
     out(f"output: {deps.player.name}; end-of-turn hold: {'on' if deps.hold else 'OFF'}\n")
 
     session = Session(session_id=f"{sc.key}-{uuid.uuid4().hex[:6]}", caller=deps.caller)
     deps.vad.reset()
-    coord = Coordinator(vad_prob=deps.vad.prob, transcribe=deps.stt.transcribe,
+    coord = Coordinator(vad_prob=deps.vad.prob, transcribe=stt.transcribe,
                         respond=lambda text: deps.pipeline.handle_turn(text, session),
-                        speak=deps.tts.speak, player=deps.player, record_played=session_recorder(session),
+                        speak=tts.speak, player=deps.player, record_played=session_recorder(session),
+                        handoff=lambda reason: record_handoff(session, reason),
                         mid_thought=ends_mid_thought if deps.hold else None)
     deps.out_dir.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("dhun")
@@ -355,6 +523,8 @@ async def run_scenario(sc: Scenario, deps: Deps) -> bool:
 
     mic = CallerAudio(clip(ROOM_TONE))
     pending = list(sc.injects)
+    follow_ups = list(sc.follow_ups)
+    caller_turns = 0
     opened = False
     loop_task = asyncio.create_task(coord.run())
     loop = asyncio.get_running_loop()
@@ -365,20 +535,24 @@ async def run_scenario(sc: Scenario, deps: Deps) -> bool:
             await asyncio.sleep(max(0.0, start + frame_no * FRAME_S - loop.time()))  # frame is complete
             if not opened and frame_no * FRAME_S >= OPENING_AT_S:
                 mic.start(sc.opening, clip(sc.opening))
-                opened = True
+                opened, caller_turns = True, 1
             answer_started = min((t.marks["audio_out"] for t in coord.turns.values() if "audio_out" in t.marks),
                                  default=None)
             while pending and answer_started is not None and time.perf_counter() >= answer_started + pending[0].offset_s:
                 mic.start(pending[0].clip, injected_audio(pending.pop(0)))
             coord.feed(mic.next_frame())
 
-            script_done = opened and not pending and not mic.active and run.assistant()
-            if script_done and coord.idle:
-                idle_since = idle_since or loop.time()
-                if loop.time() - idle_since >= IDLE_TO_END_S:
-                    break
-            else:
+            quiet = opened and not pending and not mic.active and coord.idle
+            idle_since = (idle_since or loop.time()) if quiet else None
+            idle_for = loop.time() - idle_since if quiet else 0.0
+            answered = len(run.assistant()) >= caller_turns
+            if follow_ups and idle_for >= FOLLOW_UP_GAP_S and (answered or idle_for >= 4.0):
+                name = follow_ups.pop(0)
+                mic.start(name, clip(name))
+                caller_turns += 1
                 idle_since = None
+            elif not follow_ups and answered and idle_for >= IDLE_TO_END_S:
+                break
             if loop.time() - start > TIMEOUT_S:
                 run.timed_out = True
                 out(f"TIMEOUT after {TIMEOUT_S} s in state {coord.state.value}; tasks still running:")
@@ -418,13 +592,11 @@ def verdict(sc: Scenario, passed: bool) -> str:
 async def main_async(args: argparse.Namespace) -> int:
     from src.pipeline import build_pipeline
     from src.voice.player import DevicePlayer, PacedPlayer
-    from src.voice.stt import SpeechToText
-    from src.voice.tts import TextToSpeech
     from src.voice.vad import SileroVAD
 
-    print("Loading pipeline, VAD, STT and TTS...", file=sys.stderr)
+    print("Loading pipeline and VAD...", file=sys.stderr)
     player = PacedPlayer() if args.no_audio else DevicePlayer()
-    deps = Deps(pipeline=build_pipeline(), stt=SpeechToText(), tts=TextToSpeech(), vad=SileroVAD(),
+    deps = Deps(pipeline=build_pipeline(), vad=SileroVAD(),
                 player=player, caller=args.caller, out_dir=Path(args.out),
                 hold=not args.no_hold, suffix="_no_hold" if args.no_hold else "")
     chosen = [s for s in SCENARIOS if not args.only or s.number in args.only]

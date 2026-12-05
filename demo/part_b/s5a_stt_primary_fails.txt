@@ -1,0 +1,100 @@
+=== SCENARIO 5a: STT primary fails mid-call (injected auth error, turn 2) ===
+expected: turbo fails without retry -> whisper-large-v3 transcribes -> turn answered as normal
+caller audio: 'q01_status_1004' at 0.5 s, then room tone only; next turns: q02_status_1005, q06_battery
+faults: STT auth on turn 2 (primary)
+output: paced (no device); end-of-turn hold: on
+
+[  0.531s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.940s] vad     onset at 1952 ms of caller audio
+[  1.941s] turn 1 starts (speech)
+[  1.941s] state   LISTENING -> USER_SPEAKING  (speech)
+[  2.718s] vad     commit at 2688 ms of caller audio
+[  6.099s] vad     pause at 6080 ms of caller audio
+[  6.099s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.384s] vad     end at 6368 ms of caller audio
+[  6.385s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.385s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.663s] stt     whisper-large-v3-turbo 276.5 ms
+[  6.663s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.663s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.127s] guard   allow
+[  7.127s] router  order_status (confidence 0.99, cached)
+[  8.489s] output  guard passed the reply
+[  8.490s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.061s] tts     edge-tts first chunk 569.3 ms
+[  9.062s] audio   first chunk out, 3284.8 ms after end of caller speech
+[  9.062s] state   THINKING -> SPEAKING  (first_audio)
+[ 15.493s] tts     edge-tts first chunk 626.3 ms
+[ 20.233s] played  [played] "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[ 20.234s] state   SPEAKING -> LISTENING  (playback_done)
+[ 21.102s] caller  clip 'q02_status_1005' starts (6.22 s)
+[ 22.768s] vad     onset at 22752 ms of caller audio
+[ 22.769s] turn 2 starts (speech)
+[ 22.769s] state   LISTENING -> USER_SPEAKING  (speech)
+[ 23.301s] vad     commit at 23296 ms of caller audio
+[ 25.819s] vad     pause at 25792 ms of caller audio
+[ 25.819s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 26.103s] vad     end at 26080 ms of caller audio
+[ 26.103s] utterance_end turn 2: 3.9 s of audio to STT
+[ 26.103s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 26.105s] stt_fault_injected  {"turn_id": 2, "provider": "whisper-large-v3-turbo", "mode": "auth"}
+[ 26.105s] stt_fail  {"turn_id": 2, "provider": "whisper-large-v3-turbo", "attempt": 1, "error": "ProviderAuthError", "detail": "injected: invalid API key", "ms": 0.5}
+[ 26.413s] stt     whisper-large-v3 307.8 ms
+[ 26.413s] caller  said: "When will order DH-1005 be delivered?"
+[ 26.414s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 26.889s] guard   allow
+[ 26.891s] router  order_status (confidence 0.99, cached)
+[ 28.289s] output  guard passed the reply
+[ 28.289s] reply   "Your order DH-1005 is dispatched and is expected to be delivered on 2026-12-07."
+[ 30.291s] tts_fail  {"turn_id": 2, "provider": "edge-tts", "attempt": 1, "error": "timeout", "detail": "", "ms": 1999.5}
+[ 30.762s] tts     pyttsx3 first chunk 470.3 ms
+[ 30.763s] audio   first chunk out, 5271.3 ms after end of caller speech
+[ 30.763s] state   THINKING -> SPEAKING  (first_audio)
+[ 37.880s] played  [played] "Your order DH-1005 is dispatched and is expected to be delivered on 2026-12-07."
+[ 37.880s] state   SPEAKING -> LISTENING  (playback_done)
+[ 38.717s] caller  clip 'q06_battery' starts (4.41 s)
+[ 39.575s] vad     onset at 39552 ms of caller audio
+[ 39.576s] turn 3 starts (speech)
+[ 39.576s] state   LISTENING -> USER_SPEAKING  (speech)
+[ 40.110s] vad     commit at 40096 ms of caller audio
+[ 42.029s] vad     pause at 42016 ms of caller audio
+[ 42.030s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 42.313s] vad     end at 42304 ms of caller audio
+[ 42.314s] utterance_end turn 3: 3.33 s of audio to STT
+[ 42.315s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 42.574s] stt     whisper-large-v3-turbo 257.6 ms
+[ 42.574s] caller  said: "How long does the battery last on a full charge?"
+[ 42.574s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 42.887s] guard   allow
+[ 42.888s] router  product_question (confidence 0.99, cached)
+[ 43.776s] output  guard passed the reply
+[ 43.776s] reply   "I don't have that information."
+[ 44.454s] tts     edge-tts first chunk 676.1 ms
+[ 44.455s] audio   first chunk out, 2731.4 ms after end of caller speech
+[ 44.455s] state   THINKING -> SPEAKING  (first_audio)
+[ 47.516s] played  [played] "I don't have that information."
+[ 47.516s] state   SPEAKING -> LISTENING  (playback_done)
+
+transcript (what the caller said, what was actually played):
+  turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
+  turn 1 assistant [played]: Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.
+  turn 2 caller   : When will order DH-1005 be delivered?
+  turn 2 assistant [played]: Your order DH-1005 is dispatched and is expected to be delivered on 2026-12-07.
+  turn 3 caller   : How long does the battery last on a full charge?
+  turn 3 assistant [played]: I don't have that information.
+
+latency (ms after the end of caller speech):
+  turn 1: {'speech_end': 0.0, 'endpoint': 607.9, 'stt_done': 886.2, 'reply_ready': 2715.2, 'audio_out': 3284.8}
+  turn 2: {'speech_end': 0.0, 'endpoint': 611.6, 'stt_done': 921.8, 'reply_ready': 2800.0, 'audio_out': 5271.3}
+  turn 3: {'speech_end': 0.0, 'endpoint': 590.8, 'stt_done': 850.7, 'reply_ready': 2054.9, 'audio_out': 2731.4}
+
+checks:
+  PASS  turn 2: primary STT failed once (auth error: not retried)
+  PASS  turn 2: whisper-large-v3 transcribed it
+  PASS  turn 2 answered from the transcript
+  INFO  turn 2 STT: stt_fail whisper-large-v3-turbo ProviderAuthError 0.5; stt_ok whisper-large-v3  307.8
+  PASS  3 turns, 3 utterance_ends, no timeout
+  PASS  every turn ended in audio
+
+SCENARIO 5a: PASS
+

@@ -516,3 +516,29 @@ distribution over 10+ turns.
   long for a phone line.
 - offline_tts read its stdin with the console code page; now decodes UTF-8 (curly quotes in
   replies).
+
+## 2026-12-05 16:10 — Provider failures mid-call: scenarios 5a–5f
+
+- Each failure scenario is a three-turn call (DH-1004 status, DH-1005 status, battery
+  question); the failure hits turn 2, so the logs show the turn before, the failure, and
+  that the next turn works again. 5a–5e inject the failure through `FaultPlan` (raised
+  inside the provider step, so it takes the real timeout/retry/fallback path); 5f is a
+  real failure: the primary STT model gets a key Groq rejects (401), the fallback model a
+  valid one. Turning Wi-Fi off is left for the screen recording: it also takes down Groq
+  for the pipeline, which the input guard then fails closed on (handoff line).
+- Results (`demo/part_b/s5*.txt`): auth error on turbo → whisper-large-v3 in 340 ms; both
+  models down → "didn't catch that" after one retry each, turn 3 back on turbo; both
+  models hanging → given up at the 8 s chain deadline (8014 ms), first audio 9.3 s after
+  the caller stopped; edge-tts down → pyttsx3 spoke the whole answer, turn 3 back on
+  edge-tts; all TTS down → recorded apology; real 401 → fallback on every turn.
+- Each scenario now builds its own STT/TTS objects, so an open circuit breaker from one
+  call can't change the next. Before this, scenario 1's edge-tts timeouts opened the
+  breaker for scenarios 2 and 3 (seen in the first full run).
+- Fixed: the apology clip and the coordinator's "something went wrong" line both tell the
+  caller a human is taking over, but nothing recorded a handoff from the voice layer. The
+  coordinator now calls a `handoff(reason)` hook once per turn when it plays either; the
+  runner wires it to `record_handoff`. Known gap: after the handoff the prototype keeps
+  answering (5e turn 3); with a real human queue the bot would stop taking turns.
+- Observed, not a bug: "How long does the battery last on a full charge?" gets "I don't
+  have that information." The policy table has no battery-life figure, so no KB doc states
+  one, and the RAG agent refuses rather than guess.

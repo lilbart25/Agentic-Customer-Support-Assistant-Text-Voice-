@@ -1,56 +1,58 @@
 === SCENARIO 4b: my voice over TV speech ===
 expected: documented, not asserted: whatever the VAD and STT make of two voices at once
 caller audio: 'q01_status_1004' at 0.5 s, then 'ov01_overlap' 2.0 s after the answer starts
+faults: none
 output: paced (no device); end-of-turn hold: on
 
-[  0.513s] caller  clip 'q01_status_1004' starts (7.15 s)
-[  1.935s] vad     onset at 1952 ms of caller audio
-[  1.935s] turn 1 starts (speech)
-[  1.935s] state   LISTENING -> USER_SPEAKING  (speech)
-[  2.706s] vad     commit at 2688 ms of caller audio
-[  6.094s] vad     pause at 6080 ms of caller audio
-[  6.094s] state   USER_SPEAKING -> ENDPOINTING  (pause)
-[  6.382s] vad     end at 6368 ms of caller audio
-[  6.383s] utterance_end turn 1: 4.99 s of audio to STT
-[  6.383s] state   ENDPOINTING -> TRANSCRIBING  (end)
-[  6.664s] stt     whisper-large-v3-turbo 280.1 ms
-[  6.665s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
-[  6.665s] state   TRANSCRIBING -> THINKING  (transcript)
-[  7.158s] guard   allow
-[  7.158s] router  order_status (confidence 0.99, cached)
-[  8.770s] output  guard passed the reply
-[  8.770s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
-[  9.356s] tts     edge-tts first chunk 583.6 ms
-[  9.357s] audio   first chunk out, 3596.7 ms after end of caller speech
-[  9.357s] state   THINKING -> SPEAKING  (first_audio)
-[ 11.383s] caller  clip 'ov01_overlap' starts (4.05 s)
-[ 12.982s] vad     onset at 12992 ms of caller audio
-[ 12.983s] state   SPEAKING -> DUCKED  (onset)
-[ 13.600s] vad     commit at 13600 ms of caller audio
-[ 13.600s] BARGE-IN  played before the cut: "[interrupted during: 'Your order DH-1004 is currently in transit.']"
-[ 13.600s] played  [interrupted] "[interrupted during: 'Your order DH-1004 is currently in transit.']"
-[ 13.601s] state   DUCKED -> INTERRUPTED  (commit)
-[ 13.601s] cancel  speak task of turn 1
-[ 13.601s] turn 2 starts (barge_in)
-[ 13.601s] state   INTERRUPTED -> USER_SPEAKING  (barge_in)
-[ 14.368s] vad     pause at 14368 ms of caller audio
-[ 14.368s] state   USER_SPEAKING -> ENDPOINTING  (pause)
-[ 14.664s] vad     end at 14656 ms of caller audio
-[ 14.664s] utterance_end turn 2: 2.24 s of audio to STT
-[ 14.665s] state   ENDPOINTING -> TRANSCRIBING  (end)
-[ 14.935s] stt     whisper-large-v3-turbo 268.6 ms
-[ 14.935s] caller  said: "Wait, Wrong Order."
-[ 14.935s] state   TRANSCRIBING -> THINKING  (transcript)
-[ 15.362s] guard   allow
-[ 15.362s] router  escalate_to_human (confidence 0.95, cached)
-[ 15.871s] output  guard passed the reply
-[ 15.871s] reply   "I'm passing you to someone from our team. They'll see this conversation, so you won't need to repeat yourself."
-[ 16.477s] tts     edge-tts first chunk 604.8 ms
-[ 16.477s] audio   first chunk out, 2411.4 ms after end of caller speech
-[ 16.477s] state   THINKING -> SPEAKING  (first_audio)
-[ 20.751s] tts     edge-tts first chunk 589.7 ms
-[ 26.526s] played  [played] "I'm passing you to someone from our team. They'll see this conversation, so you won't need to repeat yourself."
-[ 26.526s] state   SPEAKING -> LISTENING  (playback_done)
+[  0.514s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.932s] vad     onset at 1952 ms of caller audio
+[  1.933s] turn 1 starts (speech)
+[  1.933s] state   LISTENING -> USER_SPEAKING  (speech)
+[  2.694s] vad     commit at 2688 ms of caller audio
+[  6.086s] vad     pause at 6080 ms of caller audio
+[  6.087s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.378s] vad     end at 6368 ms of caller audio
+[  6.379s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.379s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.687s] stt     whisper-large-v3-turbo 306.1 ms
+[  6.687s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.687s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.172s] guard   allow
+[  7.172s] router  order_status (confidence 0.99, cached)
+[  8.764s] output  guard passed the reply
+[  8.764s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.492s] tts     edge-tts first chunk 725.6 ms
+[  9.493s] audio   first chunk out, 3733.3 ms after end of caller speech
+[  9.493s] state   THINKING -> SPEAKING  (first_audio)
+[ 11.528s] caller  clip 'ov01_overlap' starts (4.05 s)
+[ 13.160s] vad     onset at 13152 ms of caller audio
+[ 13.161s] state   SPEAKING -> DUCKED  (onset)
+[ 13.755s] vad     commit at 13760 ms of caller audio
+[ 13.755s] BARGE-IN  played before the cut: "[interrupted during: 'Your order DH-1004 is currently in transit.']"
+[ 13.756s] played  [interrupted] "[interrupted during: 'Your order DH-1004 is currently in transit.']"
+[ 13.756s] state   DUCKED -> INTERRUPTED  (commit)
+[ 13.756s] cancel  speak task of turn 1
+[ 13.756s] turn 2 starts (barge_in)
+[ 13.756s] state   INTERRUPTED -> USER_SPEAKING  (barge_in)
+[ 14.532s] vad     pause at 14528 ms of caller audio
+[ 14.532s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 14.829s] vad     end at 14816 ms of caller audio
+[ 14.830s] utterance_end turn 2: 2.24 s of audio to STT
+[ 14.830s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 15.135s] stt     whisper-large-v3-turbo 303.2 ms
+[ 15.135s] caller  said: "Wait, Wrong Order."
+[ 15.136s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 15.626s] guard   allow
+[ 15.626s] router  escalate_to_human (confidence 0.95, cached)
+[ 15.626s] handoff record for a human: reason escalate_to_human, 3 transcript entries
+[ 16.105s] output  guard passed the reply
+[ 16.105s] reply   "I'm passing you to someone from our team. They'll see this conversation, so you won't need to repeat yourself."
+[ 16.726s] tts     edge-tts first chunk 617.7 ms
+[ 16.727s] audio   first chunk out, 2531.9 ms after end of caller speech
+[ 16.727s] state   THINKING -> SPEAKING  (first_audio)
+[ 21.036s] tts     edge-tts first chunk 653.6 ms
+[ 26.695s] played  [played] "I'm passing you to someone from our team. They'll see this conversation, so you won't need to repeat yourself."
+[ 26.695s] state   SPEAKING -> LISTENING  (playback_done)
 
 transcript (what the caller said, what was actually played):
   turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
@@ -59,12 +61,12 @@ transcript (what the caller said, what was actually played):
   turn 2 assistant [played]: I'm passing you to someone from our team. They'll see this conversation, so you won't need to repeat yourself.
 
 latency (ms after the end of caller speech):
-  turn 1: {'speech_end': 0.0, 'endpoint': 622.6, 'stt_done': 904.7, 'reply_ready': 3012.6, 'audio_out': 3596.7}
-  turn 2: {'speech_end': 0.0, 'endpoint': 598.9, 'stt_done': 869.6, 'reply_ready': 1806.2, 'audio_out': 2411.4}
+  turn 1: {'speech_end': 0.0, 'endpoint': 619.8, 'stt_done': 927.9, 'reply_ready': 3006.9, 'audio_out': 3733.3}
+  turn 2: {'speech_end': 0.0, 'endpoint': 635.1, 'stt_done': 940.4, 'reply_ready': 1913.3, 'audio_out': 2531.9}
 
 checks:
   PASS  every transcript answered once, call back to LISTENING
-  INFO  barge-in: yes; onsets: [1952, 12992] ms
+  INFO  barge-in: yes; onsets: [1952, 13152] ms
   INFO  STT heard: ['Wait, Wrong Order.']
 
 SCENARIO 4b: PASS

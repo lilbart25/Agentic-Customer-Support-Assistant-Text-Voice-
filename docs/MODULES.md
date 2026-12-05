@@ -185,3 +185,11 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 ## src/voice/coordinator.py — failure handling (added)
 - Every task has a done-callback (`TaskEnded` if it raised or was cancelled by someone else) and a watchdog runs on each mic frame: STT 10 s, pipeline 15 s, playback 8 s without progress. Recovery always ends in audio: "didn't catch that", the handoff line, or the pre-recorded apology clip.
 - Breaks if frames stop arriving (the watchdog ticks on frames) — in a call they always do.
+
+## src/voice/scenario_runner.py — provider failures (added)
+- Scenarios 5a–5f: three-turn calls with a failure on turn 2. 5a STT primary auth error, 5b both STT models down, 5c both STT models hanging, 5d edge-tts down, 5e all TTS down, 5f a real invalid key on the primary STT model. Each checks the fallback taken, that every turn ended in audio, and that the next turn works.
+- `Scenario.follow_ups` (next question once the answer has played), `Scenario.faults` (a `FaultPlan`; default from the FAIL_* env vars), `Scenario.real_failure`. STT/TTS are built per scenario, so breaker state doesn't leak between calls.
+
+## src/voice/coordinator.py — handoff hook (added)
+- `handoff(reason)` is called once per turn when the caller hears that a human takes over: the TTS apology clip (`tts_unavailable`) or the coordinator's own failure line (`voice_turn_failed`).
+- Breaks: the call keeps taking turns after the handoff; a real deployment would route the caller to the human queue.

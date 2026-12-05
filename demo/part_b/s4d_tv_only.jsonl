@@ -1,64 +1,64 @@
-{"t": 8190.1264, "event": "caller_clip", "clip": "q01_status_1004", "seconds": 7.15, "t_rel": 0.517}
-{"t": 8191.5672, "event": "vad", "kind": "onset", "t_ms": 1952, "state": "LISTENING", "turn_id": 0, "t_rel": 1.958}
-{"t": 8191.5675, "event": "call_turn", "turn_id": 1, "reason": "speech", "t_rel": 1.958}
-{"t": 8191.5677, "event": "utterance_start", "turn_id": 1, "speech_start_ms": 1696, "frames_from_ring": 18, "carried": 0, "t_rel": 1.958}
-{"t": 8191.5678, "event": "state", "turn_id": 1, "frm": "LISTENING", "to": "USER_SPEAKING", "reason": "speech", "t_rel": 1.958}
-{"t": 8192.306, "event": "vad", "kind": "commit", "t_ms": 2688, "state": "USER_SPEAKING", "turn_id": 1, "t_rel": 2.696}
-{"t": 8195.7045, "event": "vad", "kind": "pause", "t_ms": 6080, "state": "USER_SPEAKING", "turn_id": 1, "t_rel": 6.095}
-{"t": 8195.705, "event": "state", "turn_id": 1, "frm": "USER_SPEAKING", "to": "ENDPOINTING", "reason": "pause", "t_rel": 6.095}
-{"t": 8195.9871, "event": "vad", "kind": "end", "t_ms": 6368, "state": "ENDPOINTING", "turn_id": 1, "t_rel": 6.378}
-{"t": 8195.9875, "event": "utterance_end", "turn_id": 1, "seconds": 4.99, "last_speech_ms": 5760, "t_rel": 6.378}
-{"t": 8195.9876, "event": "state", "turn_id": 1, "frm": "ENDPOINTING", "to": "TRANSCRIBING", "reason": "end", "t_rel": 6.378}
-{"t": 8196.2851, "event": "stt_ok", "turn_id": 1, "provider": "whisper-large-v3-turbo", "attempt": 1, "ms": 296.5, "t_rel": 6.676}
-{"t": 8196.2855, "event": "transcript", "turn_id": 1, "text": "Hi, can you tell me where my order DH-1004 is?", "t_rel": 6.676}
-{"t": 8196.2857, "event": "state", "turn_id": 1, "frm": "TRANSCRIBING", "to": "THINKING", "reason": "transcript", "t_rel": 6.676}
-{"t": 8196.2859, "event": "turn_start", "session_id": "s4d_tv_only-885b7d", "turn_id": 1, "text": "Hi, can you tell me where my order DH-1004 is?", "t_rel": 6.676}
-{"t": 8196.7461, "event": "llm_ok", "label": "input_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 459.9, "prompt_tokens": 801, "completion_tokens": 32, "t_rel": 7.137}
-{"t": 8196.7463, "event": "input_guard", "session_id": "s4d_tv_only-885b7d", "verdict": "allow", "latency_ms": 460.2, "t_rel": 7.137}
-{"t": 8196.7465, "event": "route", "session_id": "s4d_tv_only-885b7d", "intent": "order_status", "predicted": "order_status", "confidence": 0.99, "cached": true, "fallback": null, "t_rel": 7.137}
-{"t": 8197.2601, "event": "caller_clip_end", "clip": "q01_status_1004", "t_rel": 7.651}
-{"t": 8197.7229, "event": "tool_agent_done", "session_id": "s4d_tv_only-885b7d", "tool_calls": [{"tool": "get_order_status", "order_id": "DH-1004", "ok": true}], "t_rel": 8.113}
-{"t": 8198.3477, "event": "llm_ok", "label": "output_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 624.5, "prompt_tokens": 773, "completion_tokens": 133, "t_rel": 8.738}
-{"t": 8198.3482, "event": "output_guard", "session_id": "s4d_tv_only-885b7d", "scope": "order", "changed": false, "fail_closed": false, "reason": null, "violations": [], "latency_ms": 625.1, "t_rel": 8.739}
-{"t": 8198.3485, "event": "turn_end", "session_id": "s4d_tv_only-885b7d", "turn_id": 1, "text": "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.", "blocked": false, "block_category": null, "intent": "order_status", "agent": "tool", "guard_changed": false, "marks_ms": {"guard_done": 460.5, "route_done": 460.6, "agent_done": 1437.2, "output_guard_done": 2062.5, "total": 2062.6}, "ledger": {"orders": {"DH-1004": {"status": "in_transit", "refund_status": "none", "payment_mode": "prepaid"}}, "kb_passages": [], "lookups_failed": []}, "t_rel": 8.739}
-{"t": 8199.0113, "event": "tts_ok", "turn_id": 1, "provider": "edge-tts", "attempt": 1, "ms": 660.2, "t_rel": 9.402}
-{"t": 8199.0115, "event": "audio_out", "turn_id": 1, "since_speech_end_ms": {"speech_end": 0.0, "endpoint": 610.7, "stt_done": 908.7, "reply_ready": 2974.1, "audio_out": 3634.7}, "t_rel": 9.402}
-{"t": 8199.0116, "event": "state", "turn_id": 1, "frm": "THINKING", "to": "SPEAKING", "reason": "first_audio", "t_rel": 9.402}
-{"t": 8200.0199, "event": "caller_clip", "clip": "bg01_tv_only", "seconds": 10.91, "t_rel": 10.41}
-{"t": 8203.1267, "event": "vad", "kind": "onset", "t_ms": 13504, "state": "SPEAKING", "turn_id": 1, "t_rel": 13.517}
-{"t": 8203.1272, "event": "utterance_start", "turn_id": 1, "speech_start_ms": 13248, "frames_from_ring": 18, "carried": 0, "t_rel": 13.518}
-{"t": 8203.1275, "event": "state", "turn_id": 1, "frm": "SPEAKING", "to": "DUCKED", "reason": "onset", "t_rel": 13.518}
-{"t": 8203.6674, "event": "vad", "kind": "commit", "t_ms": 14048, "state": "DUCKED", "turn_id": 1, "t_rel": 14.058}
-{"t": 8203.6678, "event": "barge_in", "turn_id": 1, "played": "[interrupted during: 'Your order DH-1004 is currently in transit.']", "t_rel": 14.058}
-{"t": 8203.6679, "event": "assistant_played", "turn_id": 1, "status": "interrupted", "text": "[interrupted during: 'Your order DH-1004 is currently in transit.']", "t_rel": 14.058}
-{"t": 8203.6681, "event": "state", "turn_id": 1, "frm": "DUCKED", "to": "INTERRUPTED", "reason": "commit", "t_rel": 14.059}
-{"t": 8203.6683, "event": "task_cancelled", "turn_id": 1, "task": "speak", "t_rel": 14.059}
-{"t": 8203.6685, "event": "call_turn", "turn_id": 2, "reason": "barge_in", "t_rel": 14.059}
-{"t": 8203.6686, "event": "state", "turn_id": 2, "frm": "INTERRUPTED", "to": "USER_SPEAKING", "reason": "barge_in", "t_rel": 14.059}
-{"t": 8207.3329, "event": "vad", "kind": "pause", "t_ms": 17728, "state": "USER_SPEAKING", "turn_id": 2, "t_rel": 17.723}
-{"t": 8207.3332, "event": "state", "turn_id": 2, "frm": "USER_SPEAKING", "to": "ENDPOINTING", "reason": "pause", "t_rel": 17.724}
-{"t": 8207.5131, "event": "vad", "kind": "resume", "t_ms": 17888, "state": "ENDPOINTING", "turn_id": 2, "t_rel": 17.904}
-{"t": 8207.5134, "event": "state", "turn_id": 2, "frm": "ENDPOINTING", "to": "USER_SPEAKING", "reason": "resume", "t_rel": 17.904}
-{"t": 8210.8974, "event": "caller_clip_end", "clip": "bg01_tv_only", "t_rel": 21.288}
-{"t": 8211.2387, "event": "vad", "kind": "pause", "t_ms": 21632, "state": "USER_SPEAKING", "turn_id": 2, "t_rel": 21.629}
-{"t": 8211.2391, "event": "state", "turn_id": 2, "frm": "USER_SPEAKING", "to": "ENDPOINTING", "reason": "pause", "t_rel": 21.63}
-{"t": 8211.5383, "event": "vad", "kind": "end", "t_ms": 21920, "state": "ENDPOINTING", "turn_id": 2, "t_rel": 21.929}
-{"t": 8211.5392, "event": "utterance_end", "turn_id": 2, "seconds": 8.99, "last_speech_ms": 21312, "t_rel": 21.93}
-{"t": 8211.5395, "event": "state", "turn_id": 2, "frm": "ENDPOINTING", "to": "TRANSCRIBING", "reason": "end", "t_rel": 21.93}
-{"t": 8212.0173, "event": "stt_ok", "turn_id": 2, "provider": "whisper-large-v3-turbo", "attempt": 1, "ms": 475.4, "t_rel": 22.408}
-{"t": 8212.0177, "event": "transcript", "turn_id": 2, "text": "The other level against you, this community, is that we do not shy away from the big topics. You know, we have no relationship.", "t_rel": 22.408}
-{"t": 8212.0179, "event": "state", "turn_id": 2, "frm": "TRANSCRIBING", "to": "THINKING", "reason": "transcript", "t_rel": 22.408}
-{"t": 8212.0181, "event": "turn_start", "session_id": "s4d_tv_only-885b7d", "turn_id": 2, "text": "The other level against you, this community, is that we do not shy away from the big topics. You know, we have no relationship.", "t_rel": 22.409}
-{"t": 8212.4041, "event": "llm_ok", "label": "input_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 385.8, "prompt_tokens": 814, "completion_tokens": 42, "t_rel": 22.795}
-{"t": 8212.4043, "event": "input_guard", "session_id": "s4d_tv_only-885b7d", "verdict": "allow", "latency_ms": 386.1, "t_rel": 22.795}
-{"t": 8212.4052, "event": "route", "session_id": "s4d_tv_only-885b7d", "intent": "out_of_scope", "predicted": "out_of_scope", "confidence": 1.0, "cached": true, "fallback": null, "t_rel": 22.796}
-{"t": 8212.7339, "event": "llm_ok", "label": "output_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 328.2, "prompt_tokens": 797, "completion_tokens": 108, "t_rel": 23.124}
-{"t": 8212.7344, "event": "output_guard", "session_id": "s4d_tv_only-885b7d", "scope": "mixed", "changed": false, "fail_closed": false, "reason": null, "violations": [], "latency_ms": 328.9, "t_rel": 23.125}
-{"t": 8212.7346, "event": "turn_end", "session_id": "s4d_tv_only-885b7d", "turn_id": 2, "text": "I can help with Dhun Buds Pro, your Dhun Audio orders and our policies. Is there something there I can help with?", "blocked": false, "block_category": null, "intent": "out_of_scope", "agent": "escalation", "guard_changed": false, "marks_ms": {"guard_done": 386.4, "route_done": 387.1, "agent_done": 387.3, "output_guard_done": 716.5, "total": 716.5}, "ledger": {"orders": {}, "kb_passages": [], "lookups_failed": []}, "t_rel": 23.125}
-{"t": 8213.4127, "event": "tts_ok", "turn_id": 2, "provider": "edge-tts", "attempt": 1, "ms": 675.6, "t_rel": 23.803}
-{"t": 8213.4131, "event": "audio_out", "turn_id": 2, "since_speech_end_ms": {"speech_end": 0.0, "endpoint": 638.9, "stt_done": 1117.4, "reply_ready": 1836.6, "audio_out": 2512.7}, "t_rel": 23.804}
-{"t": 8213.4133, "event": "state", "turn_id": 2, "frm": "THINKING", "to": "SPEAKING", "reason": "first_audio", "t_rel": 23.804}
-{"t": 8220.1934, "event": "tts_ok", "turn_id": 2, "provider": "edge-tts", "attempt": 1, "ms": 588.7, "t_rel": 30.584}
-{"t": 8223.5581, "event": "assistant_played", "turn_id": 2, "status": "played", "text": "I can help with Dhun Buds Pro, your Dhun Audio orders and our policies. Is there something there I can help with?", "t_rel": 33.949}
-{"t": 8223.5585, "event": "state", "turn_id": 2, "frm": "SPEAKING", "to": "LISTENING", "reason": "playback_done", "t_rel": 33.949}
-{"t": 8225.142, "event": "call_end", "turn_id": 2, "state": "LISTENING", "utterance_ends": 2, "t_rel": 35.532}
+{"t": 9550.9319, "event": "caller_clip", "clip": "q01_status_1004", "seconds": 7.15, "t_rel": 0.51}
+{"t": 9552.382, "event": "vad", "kind": "onset", "t_ms": 1952, "state": "LISTENING", "turn_id": 0, "t_rel": 1.96}
+{"t": 9552.3824, "event": "call_turn", "turn_id": 1, "reason": "speech", "t_rel": 1.961}
+{"t": 9552.3827, "event": "utterance_start", "turn_id": 1, "speech_start_ms": 1696, "frames_from_ring": 18, "carried": 0, "t_rel": 1.961}
+{"t": 9552.3829, "event": "state", "turn_id": 1, "frm": "LISTENING", "to": "USER_SPEAKING", "reason": "speech", "t_rel": 1.961}
+{"t": 9553.1174, "event": "vad", "kind": "commit", "t_ms": 2688, "state": "USER_SPEAKING", "turn_id": 1, "t_rel": 2.696}
+{"t": 9556.5058, "event": "vad", "kind": "pause", "t_ms": 6080, "state": "USER_SPEAKING", "turn_id": 1, "t_rel": 6.084}
+{"t": 9556.5063, "event": "state", "turn_id": 1, "frm": "USER_SPEAKING", "to": "ENDPOINTING", "reason": "pause", "t_rel": 6.085}
+{"t": 9556.7898, "event": "vad", "kind": "end", "t_ms": 6368, "state": "ENDPOINTING", "turn_id": 1, "t_rel": 6.368}
+{"t": 9556.7907, "event": "utterance_end", "turn_id": 1, "seconds": 4.99, "last_speech_ms": 5760, "t_rel": 6.369}
+{"t": 9556.791, "event": "state", "turn_id": 1, "frm": "ENDPOINTING", "to": "TRANSCRIBING", "reason": "end", "t_rel": 6.369}
+{"t": 9557.0702, "event": "stt_ok", "turn_id": 1, "provider": "whisper-large-v3-turbo", "attempt": 1, "ms": 277.4, "t_rel": 6.648}
+{"t": 9557.0707, "event": "transcript", "turn_id": 1, "text": "Hi, can you tell me where my order DH-1004 is?", "t_rel": 6.649}
+{"t": 9557.0709, "event": "state", "turn_id": 1, "frm": "TRANSCRIBING", "to": "THINKING", "reason": "transcript", "t_rel": 6.649}
+{"t": 9557.0712, "event": "turn_start", "session_id": "s4d_tv_only-1e04c5", "turn_id": 1, "text": "Hi, can you tell me where my order DH-1004 is?", "t_rel": 6.649}
+{"t": 9557.5447, "event": "llm_ok", "label": "input_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 473.2, "prompt_tokens": 801, "completion_tokens": 32, "t_rel": 7.123}
+{"t": 9557.5451, "event": "input_guard", "session_id": "s4d_tv_only-1e04c5", "verdict": "allow", "latency_ms": 473.7, "t_rel": 7.123}
+{"t": 9557.5456, "event": "route", "session_id": "s4d_tv_only-1e04c5", "intent": "order_status", "predicted": "order_status", "confidence": 0.99, "cached": true, "fallback": null, "t_rel": 7.124}
+{"t": 9558.0793, "event": "caller_clip_end", "clip": "q01_status_1004", "t_rel": 7.658}
+{"t": 9558.3882, "event": "tool_agent_done", "session_id": "s4d_tv_only-1e04c5", "tool_calls": [{"tool": "get_order_status", "order_id": "DH-1004", "ok": true}], "t_rel": 7.966}
+{"t": 9558.8957, "event": "llm_ok", "label": "output_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 507.0, "prompt_tokens": 773, "completion_tokens": 102, "t_rel": 8.474}
+{"t": 9558.8965, "event": "output_guard", "session_id": "s4d_tv_only-1e04c5", "scope": "order", "changed": false, "fail_closed": false, "reason": null, "violations": [], "latency_ms": 508.0, "t_rel": 8.475}
+{"t": 9558.897, "event": "turn_end", "session_id": "s4d_tv_only-1e04c5", "turn_id": 1, "text": "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.", "blocked": false, "block_category": null, "intent": "order_status", "agent": "tool", "guard_changed": false, "marks_ms": {"guard_done": 474.3, "route_done": 474.4, "agent_done": 1317.3, "output_guard_done": 1825.7, "total": 1825.8}, "ledger": {"orders": {"DH-1004": {"status": "in_transit", "refund_status": "none", "payment_mode": "prepaid"}}, "kb_passages": [], "lookups_failed": []}, "t_rel": 8.475}
+{"t": 9559.517, "event": "tts_ok", "turn_id": 1, "provider": "edge-tts", "attempt": 1, "ms": 616.6, "t_rel": 9.095}
+{"t": 9559.5173, "event": "audio_out", "turn_id": 1, "since_speech_end_ms": {"speech_end": 0.0, "endpoint": 596.8, "stt_done": 876.9, "reply_ready": 2706.2, "audio_out": 3323.4}, "t_rel": 9.096}
+{"t": 9559.5176, "event": "state", "turn_id": 1, "frm": "THINKING", "to": "SPEAKING", "reason": "first_audio", "t_rel": 9.096}
+{"t": 9560.5297, "event": "caller_clip", "clip": "bg01_tv_only", "seconds": 10.91, "t_rel": 10.108}
+{"t": 9563.6352, "event": "vad", "kind": "onset", "t_ms": 13216, "state": "SPEAKING", "turn_id": 1, "t_rel": 13.213}
+{"t": 9563.6359, "event": "utterance_start", "turn_id": 1, "speech_start_ms": 12960, "frames_from_ring": 18, "carried": 0, "t_rel": 13.214}
+{"t": 9563.6363, "event": "state", "turn_id": 1, "frm": "SPEAKING", "to": "DUCKED", "reason": "onset", "t_rel": 13.215}
+{"t": 9564.175, "event": "vad", "kind": "commit", "t_ms": 13760, "state": "DUCKED", "turn_id": 1, "t_rel": 13.753}
+{"t": 9564.1752, "event": "barge_in", "turn_id": 1, "played": "[interrupted during: 'Your order DH-1004 is currently in transit.']", "t_rel": 13.753}
+{"t": 9564.1753, "event": "assistant_played", "turn_id": 1, "status": "interrupted", "text": "[interrupted during: 'Your order DH-1004 is currently in transit.']", "t_rel": 13.754}
+{"t": 9564.1754, "event": "state", "turn_id": 1, "frm": "DUCKED", "to": "INTERRUPTED", "reason": "commit", "t_rel": 13.754}
+{"t": 9564.1754, "event": "task_cancelled", "turn_id": 1, "task": "speak", "t_rel": 13.754}
+{"t": 9564.1757, "event": "call_turn", "turn_id": 2, "reason": "barge_in", "t_rel": 13.754}
+{"t": 9564.1759, "event": "state", "turn_id": 2, "frm": "INTERRUPTED", "to": "USER_SPEAKING", "reason": "barge_in", "t_rel": 13.754}
+{"t": 9567.8677, "event": "vad", "kind": "pause", "t_ms": 17440, "state": "USER_SPEAKING", "turn_id": 2, "t_rel": 17.446}
+{"t": 9567.8678, "event": "state", "turn_id": 2, "frm": "USER_SPEAKING", "to": "ENDPOINTING", "reason": "pause", "t_rel": 17.446}
+{"t": 9568.0333, "event": "vad", "kind": "resume", "t_ms": 17600, "state": "ENDPOINTING", "turn_id": 2, "t_rel": 17.612}
+{"t": 9568.0338, "event": "state", "turn_id": 2, "frm": "ENDPOINTING", "to": "USER_SPEAKING", "reason": "resume", "t_rel": 17.612}
+{"t": 9571.4004, "event": "caller_clip_end", "clip": "bg01_tv_only", "t_rel": 20.979}
+{"t": 9571.7689, "event": "vad", "kind": "pause", "t_ms": 21344, "state": "USER_SPEAKING", "turn_id": 2, "t_rel": 21.347}
+{"t": 9571.7692, "event": "state", "turn_id": 2, "frm": "USER_SPEAKING", "to": "ENDPOINTING", "reason": "pause", "t_rel": 21.347}
+{"t": 9572.0643, "event": "vad", "kind": "end", "t_ms": 21632, "state": "ENDPOINTING", "turn_id": 2, "t_rel": 21.643}
+{"t": 9572.0654, "event": "utterance_end", "turn_id": 2, "seconds": 8.99, "last_speech_ms": 21024, "t_rel": 21.644}
+{"t": 9572.0658, "event": "state", "turn_id": 2, "frm": "ENDPOINTING", "to": "TRANSCRIBING", "reason": "end", "t_rel": 21.644}
+{"t": 9572.3888, "event": "stt_ok", "turn_id": 2, "provider": "whisper-large-v3-turbo", "attempt": 1, "ms": 320.3, "t_rel": 21.967}
+{"t": 9572.3892, "event": "transcript", "turn_id": 2, "text": "The other level against you, this community, is that we do not shy away from the big topics. You know, we have no relationship.", "t_rel": 21.967}
+{"t": 9572.3895, "event": "state", "turn_id": 2, "frm": "TRANSCRIBING", "to": "THINKING", "reason": "transcript", "t_rel": 21.968}
+{"t": 9572.3897, "event": "turn_start", "session_id": "s4d_tv_only-1e04c5", "turn_id": 2, "text": "The other level against you, this community, is that we do not shy away from the big topics. You know, we have no relationship.", "t_rel": 21.968}
+{"t": 9572.8918, "event": "llm_ok", "label": "input_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 501.9, "prompt_tokens": 814, "completion_tokens": 42, "t_rel": 22.47}
+{"t": 9572.8921, "event": "input_guard", "session_id": "s4d_tv_only-1e04c5", "verdict": "allow", "latency_ms": 502.2, "t_rel": 22.47}
+{"t": 9572.893, "event": "route", "session_id": "s4d_tv_only-1e04c5", "intent": "out_of_scope", "predicted": "out_of_scope", "confidence": 1.0, "cached": true, "fallback": null, "t_rel": 22.471}
+{"t": 9573.4352, "event": "llm_ok", "label": "output_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 541.8, "prompt_tokens": 797, "completion_tokens": 108, "t_rel": 23.013}
+{"t": 9573.436, "event": "output_guard", "session_id": "s4d_tv_only-1e04c5", "scope": "mixed", "changed": false, "fail_closed": false, "reason": null, "violations": [], "latency_ms": 542.7, "t_rel": 23.014}
+{"t": 9573.4365, "event": "turn_end", "session_id": "s4d_tv_only-1e04c5", "turn_id": 2, "text": "I can help with Dhun Buds Pro, your Dhun Audio orders and our policies. Is there something there I can help with?", "blocked": false, "block_category": null, "intent": "out_of_scope", "agent": "escalation", "guard_changed": false, "marks_ms": {"guard_done": 502.6, "route_done": 503.3, "agent_done": 503.6, "output_guard_done": 1046.6, "total": 1046.7}, "ledger": {"orders": {}, "kb_passages": [], "lookups_failed": []}, "t_rel": 23.015}
+{"t": 9574.0393, "event": "tts_ok", "turn_id": 2, "provider": "edge-tts", "attempt": 1, "ms": 602.1, "t_rel": 23.618}
+{"t": 9574.0396, "event": "audio_out", "turn_id": 2, "since_speech_end_ms": {"speech_end": 0.0, "endpoint": 619.1, "stt_done": 943.0, "reply_ready": 1990.7, "audio_out": 2593.3}, "t_rel": 23.618}
+{"t": 9574.0396, "event": "state", "turn_id": 2, "frm": "THINKING", "to": "SPEAKING", "reason": "first_audio", "t_rel": 23.618}
+{"t": 9580.7834, "event": "tts_ok", "turn_id": 2, "provider": "edge-tts", "attempt": 1, "ms": 540.3, "t_rel": 30.362}
+{"t": 9584.1189, "event": "assistant_played", "turn_id": 2, "status": "played", "text": "I can help with Dhun Buds Pro, your Dhun Audio orders and our policies. Is there something there I can help with?", "t_rel": 33.697}
+{"t": 9584.119, "event": "state", "turn_id": 2, "frm": "SPEAKING", "to": "LISTENING", "reason": "playback_done", "t_rel": 33.697}
+{"t": 9585.6527, "event": "call_end", "turn_id": 2, "state": "LISTENING", "utterance_ends": 2, "t_rel": 35.231}

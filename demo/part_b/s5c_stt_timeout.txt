@@ -1,0 +1,97 @@
+=== SCENARIO 5c: STT hangs mid-call (injected timeout on both models, turn 2) ===
+expected: turbo cut at 5 s, fallback cut at the 8 s chain deadline -> 'didn't catch that' -> turn 3 works
+caller audio: 'q01_status_1004' at 0.5 s, then room tone only; next turns: q02_status_1005, q06_battery
+faults: STT timeout on turn 2 (all)
+output: paced (no device); end-of-turn hold: on
+
+[  0.496s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.949s] vad     onset at 1952 ms of caller audio
+[  1.949s] turn 1 starts (speech)
+[  1.949s] state   LISTENING -> USER_SPEAKING  (speech)
+[  2.696s] vad     commit at 2688 ms of caller audio
+[  6.084s] vad     pause at 6080 ms of caller audio
+[  6.085s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.382s] vad     end at 6368 ms of caller audio
+[  6.383s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.383s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.659s] stt     whisper-large-v3-turbo 274.6 ms
+[  6.659s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.659s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.119s] guard   allow
+[  7.119s] router  order_status (confidence 0.99, cached)
+[  8.504s] output  guard passed the reply
+[  8.504s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.064s] tts     edge-tts first chunk 557.9 ms
+[  9.064s] audio   first chunk out, 3289.8 ms after end of caller speech
+[  9.064s] state   THINKING -> SPEAKING  (first_audio)
+[ 15.436s] tts     edge-tts first chunk 647.9 ms
+[ 20.049s] played  [played] "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[ 20.050s] state   SPEAKING -> LISTENING  (playback_done)
+[ 20.896s] caller  clip 'q02_status_1005' starts (6.22 s)
+[ 22.569s] vad     onset at 22560 ms of caller audio
+[ 22.570s] turn 2 starts (speech)
+[ 22.570s] state   LISTENING -> USER_SPEAKING  (speech)
+[ 23.108s] vad     commit at 23104 ms of caller audio
+[ 25.598s] vad     pause at 25600 ms of caller audio
+[ 25.598s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 25.904s] vad     end at 25888 ms of caller audio
+[ 25.904s] utterance_end turn 2: 3.9 s of audio to STT
+[ 25.904s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 25.906s] stt_fault_injected  {"turn_id": 2, "provider": "whisper-large-v3-turbo", "mode": "timeout"}
+[ 30.921s] stt_fail  {"turn_id": 2, "provider": "whisper-large-v3-turbo", "attempt": 1, "error": "timeout", "detail": "", "ms": 5016.0}
+[ 30.922s] stt_fault_injected  {"turn_id": 2, "provider": "whisper-large-v3", "mode": "timeout"}
+[ 33.911s] stt_fail  {"turn_id": 2, "provider": "whisper-large-v3", "attempt": 1, "error": "timeout", "detail": "", "ms": 2989.5}
+[ 33.911s] stt_chain_failed  {"turn_id": 2, "attempts": [{"provider": "whisper-large-v3-turbo", "attempt": 1, "error": "timeout"}, {"provider": "whisper-large-v3", "attempt": 1, "error": "t
+[ 33.911s] stt_failed  {"turn_id": 2}
+[ 33.911s] state   TRANSCRIBING -> THINKING  (stt_failed)
+[ 34.431s] tts     edge-tts first chunk 519.7 ms
+[ 34.432s] audio   first chunk out, 9152.1 ms after end of caller speech
+[ 34.432s] state   THINKING -> SPEAKING  (first_audio)
+[ 38.574s] tts     edge-tts first chunk 520.2 ms
+[ 41.115s] played  [played] "Sorry, I didn't catch that. Could you say it again?"
+[ 41.116s] state   SPEAKING -> LISTENING  (playback_done)
+[ 41.996s] caller  clip 'q06_battery' starts (4.41 s)
+[ 42.858s] vad     onset at 42848 ms of caller audio
+[ 42.858s] turn 3 starts (speech)
+[ 42.859s] state   LISTENING -> USER_SPEAKING  (speech)
+[ 43.413s] vad     commit at 43392 ms of caller audio
+[ 45.329s] vad     pause at 45312 ms of caller audio
+[ 45.330s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 45.600s] vad     end at 45600 ms of caller audio
+[ 45.600s] utterance_end turn 3: 3.33 s of audio to STT
+[ 45.601s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 45.902s] stt     whisper-large-v3-turbo 300.3 ms
+[ 45.902s] caller  said: "How long does the battery last on a full charge?"
+[ 45.902s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 46.343s] guard   allow
+[ 46.343s] router  product_question (confidence 0.99, cached)
+[ 47.298s] output  guard passed the reply
+[ 47.299s] reply   "I don't have that information."
+[ 47.893s] tts     edge-tts first chunk 593.2 ms
+[ 47.893s] audio   first chunk out, 2904.3 ms after end of caller speech
+[ 47.893s] state   THINKING -> SPEAKING  (first_audio)
+[ 50.983s] played  [played] "I don't have that information."
+[ 50.984s] state   SPEAKING -> LISTENING  (playback_done)
+
+transcript (what the caller said, what was actually played):
+  turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
+  turn 1 assistant [played]: Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.
+  turn 2 assistant [played]: Sorry, I didn't catch that. Could you say it again?
+  turn 3 caller   : How long does the battery last on a full charge?
+  turn 3 assistant [played]: I don't have that information.
+
+latency (ms after the end of caller speech):
+  turn 1: {'speech_end': 0.0, 'endpoint': 608.9, 'stt_done': 884.6, 'reply_ready': 2731.2, 'audio_out': 3289.8}
+  turn 2: {'speech_end': 0.0, 'endpoint': 624.9, 'stt_done': 8632.1, 'reply_ready': 8632.2, 'audio_out': 9152.1}
+  turn 3: {'speech_end': 0.0, 'endpoint': 612.0, 'stt_done': 913.5, 'reply_ready': 2310.9, 'audio_out': 2904.3}
+
+checks:
+  PASS  turn 2: caller asked to repeat
+  PASS  turn 2: STT gave up at the 8 s chain deadline, not later (waited 8007 ms)
+  INFO  turn 2 STT: stt_fail whisper-large-v3-turbo timeout 5016.0; stt_fail whisper-large-v3 timeout 2989.5
+  INFO  turn 2: end of speech -> first audio 9152.1 ms
+  PASS  3 turns, 3 utterance_ends, no timeout
+  PASS  every turn ended in audio
+
+SCENARIO 5c: PASS
+

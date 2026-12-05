@@ -1,0 +1,94 @@
+{"t": 9781.7265, "event": "caller_clip", "clip": "q01_status_1004", "seconds": 7.15, "t_rel": 0.507}
+{"t": 9783.1585, "event": "vad", "kind": "onset", "t_ms": 1952, "state": "LISTENING", "turn_id": 0, "t_rel": 1.939}
+{"t": 9783.1589, "event": "call_turn", "turn_id": 1, "reason": "speech", "t_rel": 1.94}
+{"t": 9783.159, "event": "utterance_start", "turn_id": 1, "speech_start_ms": 1696, "frames_from_ring": 18, "carried": 0, "t_rel": 1.94}
+{"t": 9783.1592, "event": "state", "turn_id": 1, "frm": "LISTENING", "to": "USER_SPEAKING", "reason": "speech", "t_rel": 1.94}
+{"t": 9783.8943, "event": "vad", "kind": "commit", "t_ms": 2688, "state": "USER_SPEAKING", "turn_id": 1, "t_rel": 2.675}
+{"t": 9787.2935, "event": "vad", "kind": "pause", "t_ms": 6080, "state": "USER_SPEAKING", "turn_id": 1, "t_rel": 6.074}
+{"t": 9787.294, "event": "state", "turn_id": 1, "frm": "USER_SPEAKING", "to": "ENDPOINTING", "reason": "pause", "t_rel": 6.075}
+{"t": 9787.575, "event": "vad", "kind": "end", "t_ms": 6368, "state": "ENDPOINTING", "turn_id": 1, "t_rel": 6.356}
+{"t": 9787.5756, "event": "utterance_end", "turn_id": 1, "seconds": 4.99, "last_speech_ms": 5760, "t_rel": 6.356}
+{"t": 9787.5758, "event": "state", "turn_id": 1, "frm": "ENDPOINTING", "to": "TRANSCRIBING", "reason": "end", "t_rel": 6.357}
+{"t": 9787.8347, "event": "stt_ok", "turn_id": 1, "provider": "whisper-large-v3-turbo", "attempt": 1, "ms": 257.8, "t_rel": 6.616}
+{"t": 9787.8351, "event": "transcript", "turn_id": 1, "text": "Hi, can you tell me where my order DH-1004 is?", "t_rel": 6.616}
+{"t": 9787.8354, "event": "state", "turn_id": 1, "frm": "TRANSCRIBING", "to": "THINKING", "reason": "transcript", "t_rel": 6.616}
+{"t": 9787.8356, "event": "turn_start", "session_id": "s5e_tts_all_down-21799f", "turn_id": 1, "text": "Hi, can you tell me where my order DH-1004 is?", "t_rel": 6.616}
+{"t": 9788.2703, "event": "llm_ok", "label": "input_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 434.5, "prompt_tokens": 801, "completion_tokens": 32, "t_rel": 7.051}
+{"t": 9788.2706, "event": "input_guard", "session_id": "s5e_tts_all_down-21799f", "verdict": "allow", "latency_ms": 434.8, "t_rel": 7.051}
+{"t": 9788.2709, "event": "route", "session_id": "s5e_tts_all_down-21799f", "intent": "order_status", "predicted": "order_status", "confidence": 0.99, "cached": true, "fallback": null, "t_rel": 7.052}
+{"t": 9788.8566, "event": "caller_clip_end", "clip": "q01_status_1004", "t_rel": 7.637}
+{"t": 9789.4879, "event": "tool_agent_done", "session_id": "s5e_tts_all_down-21799f", "tool_calls": [{"tool": "get_order_status", "order_id": "DH-1004", "ok": true}], "t_rel": 8.269}
+{"t": 9790.1637, "event": "llm_ok", "label": "output_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 675.3, "prompt_tokens": 773, "completion_tokens": 133, "t_rel": 8.945}
+{"t": 9790.1642, "event": "output_guard", "session_id": "s5e_tts_all_down-21799f", "scope": "order", "changed": false, "fail_closed": false, "reason": null, "violations": [], "latency_ms": 675.9, "t_rel": 8.945}
+{"t": 9790.1644, "event": "turn_end", "session_id": "s5e_tts_all_down-21799f", "turn_id": 1, "text": "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.", "blocked": false, "block_category": null, "intent": "order_status", "agent": "tool", "guard_changed": false, "marks_ms": {"guard_done": 435.2, "route_done": 435.3, "agent_done": 1652.6, "output_guard_done": 2328.8, "total": 2328.8}, "ledger": {"orders": {"DH-1004": {"status": "in_transit", "refund_status": "none", "payment_mode": "prepaid"}}, "kb_passages": [], "lookups_failed": []}, "t_rel": 8.945}
+{"t": 9790.8316, "event": "tts_ok", "turn_id": 1, "provider": "edge-tts", "attempt": 1, "ms": 664.4, "t_rel": 9.612}
+{"t": 9790.832, "event": "audio_out", "turn_id": 1, "since_speech_end_ms": {"speech_end": 0.0, "endpoint": 618.7, "stt_done": 878.3, "reply_ready": 3210.0, "audio_out": 3875.1}, "t_rel": 9.613}
+{"t": 9790.8322, "event": "state", "turn_id": 1, "frm": "THINKING", "to": "SPEAKING", "reason": "first_audio", "t_rel": 9.613}
+{"t": 9797.6266, "event": "tts_ok", "turn_id": 1, "provider": "edge-tts", "attempt": 1, "ms": 585.7, "t_rel": 16.407}
+{"t": 9802.5752, "event": "assistant_played", "turn_id": 1, "status": "played", "text": "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.", "t_rel": 21.356}
+{"t": 9802.5758, "event": "state", "turn_id": 1, "frm": "SPEAKING", "to": "LISTENING", "reason": "playback_done", "t_rel": 21.357}
+{"t": 9803.46, "event": "caller_clip", "clip": "q02_status_1005", "seconds": 6.22, "t_rel": 22.241}
+{"t": 9805.1112, "event": "vad", "kind": "onset", "t_ms": 23904, "state": "LISTENING", "turn_id": 1, "t_rel": 23.892}
+{"t": 9805.1117, "event": "call_turn", "turn_id": 2, "reason": "speech", "t_rel": 23.893}
+{"t": 9805.1119, "event": "utterance_start", "turn_id": 2, "speech_start_ms": 23648, "frames_from_ring": 18, "carried": 0, "t_rel": 23.893}
+{"t": 9805.112, "event": "state", "turn_id": 2, "frm": "LISTENING", "to": "USER_SPEAKING", "reason": "speech", "t_rel": 23.893}
+{"t": 9805.6604, "event": "vad", "kind": "commit", "t_ms": 24448, "state": "USER_SPEAKING", "turn_id": 2, "t_rel": 24.441}
+{"t": 9808.1608, "event": "vad", "kind": "pause", "t_ms": 26944, "state": "USER_SPEAKING", "turn_id": 2, "t_rel": 26.942}
+{"t": 9808.1612, "event": "state", "turn_id": 2, "frm": "USER_SPEAKING", "to": "ENDPOINTING", "reason": "pause", "t_rel": 26.942}
+{"t": 9808.4298, "event": "vad", "kind": "end", "t_ms": 27232, "state": "ENDPOINTING", "turn_id": 2, "t_rel": 27.211}
+{"t": 9808.4305, "event": "utterance_end", "turn_id": 2, "seconds": 3.9, "last_speech_ms": 26624, "t_rel": 27.211}
+{"t": 9808.4314, "event": "state", "turn_id": 2, "frm": "ENDPOINTING", "to": "TRANSCRIBING", "reason": "end", "t_rel": 27.212}
+{"t": 9808.7239, "event": "stt_ok", "turn_id": 2, "provider": "whisper-large-v3-turbo", "attempt": 1, "ms": 290.5, "t_rel": 27.505}
+{"t": 9808.7243, "event": "transcript", "turn_id": 2, "text": "When will order DH-1005 be delivered?", "t_rel": 27.505}
+{"t": 9808.7245, "event": "state", "turn_id": 2, "frm": "TRANSCRIBING", "to": "THINKING", "reason": "transcript", "t_rel": 27.505}
+{"t": 9808.7247, "event": "turn_start", "session_id": "s5e_tts_all_down-21799f", "turn_id": 2, "text": "When will order DH-1005 be delivered?", "t_rel": 27.506}
+{"t": 9809.1883, "event": "llm_ok", "label": "input_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 463.4, "prompt_tokens": 796, "completion_tokens": 31, "t_rel": 27.969}
+{"t": 9809.1886, "event": "input_guard", "session_id": "s5e_tts_all_down-21799f", "verdict": "allow", "latency_ms": 463.7, "t_rel": 27.969}
+{"t": 9809.1892, "event": "route", "session_id": "s5e_tts_all_down-21799f", "intent": "order_status", "predicted": "order_status", "confidence": 0.99, "cached": true, "fallback": null, "t_rel": 27.97}
+{"t": 9809.6901, "event": "caller_clip_end", "clip": "q02_status_1005", "t_rel": 28.471}
+{"t": 9809.8499, "event": "tool_agent_done", "session_id": "s5e_tts_all_down-21799f", "tool_calls": [{"tool": "get_order_status", "order_id": "DH-1005", "ok": true}], "t_rel": 28.631}
+{"t": 9810.3758, "event": "llm_ok", "label": "output_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 525.5, "prompt_tokens": 770, "completion_tokens": 128, "t_rel": 29.157}
+{"t": 9810.3764, "event": "output_guard", "session_id": "s5e_tts_all_down-21799f", "scope": "order", "changed": false, "fail_closed": false, "reason": null, "violations": [], "latency_ms": 526.3, "t_rel": 29.157}
+{"t": 9810.3767, "event": "turn_end", "session_id": "s5e_tts_all_down-21799f", "turn_id": 2, "text": "Your order DH-1005 is dispatched and is expected to be delivered on 2026-12-07.", "blocked": false, "block_category": null, "intent": "order_status", "agent": "tool", "guard_changed": false, "marks_ms": {"guard_done": 464.3, "route_done": 464.4, "agent_done": 1125.4, "output_guard_done": 1652.0, "total": 1652.0}, "ledger": {"orders": {"DH-1005": {"status": "dispatched", "eta_date": "2026-12-07", "refund_status": "none", "payment_mode": "prepaid"}}, "kb_passages": [], "lookups_failed": []}, "t_rel": 29.158}
+{"t": 9810.3798, "event": "tts_fault_injected", "turn_id": 2, "provider": "edge-tts", "mode": "network", "t_rel": 29.161}
+{"t": 9810.3804, "event": "tts_fail", "turn_id": 2, "provider": "edge-tts", "attempt": 1, "error": "ProviderNetworkError", "detail": "injected: network unreachable", "ms": 2.9, "t_rel": 29.161}
+{"t": 9810.3807, "event": "tts_fault_injected", "turn_id": 2, "provider": "pyttsx3", "mode": "network", "t_rel": 29.162}
+{"t": 9810.381, "event": "tts_fail", "turn_id": 2, "provider": "pyttsx3", "attempt": 1, "error": "ProviderNetworkError", "detail": "injected: network unreachable", "ms": 0.3, "t_rel": 29.162}
+{"t": 9810.3812, "event": "tts_chain_failed", "turn_id": 2, "attempts": [{"provider": "edge-tts", "attempt": 1, "error": "ProviderNetworkError"}, {"provider": "pyttsx3", "attempt": 1, "error": "ProviderNetworkError"}], "t_rel": 29.162}
+{"t": 9810.3833, "event": "voice_handoff", "turn_id": 2, "reason": "tts_unavailable", "t_rel": 29.164}
+{"t": 9810.3836, "event": "handoff", "session_id": "s5e_tts_all_down-21799f", "turn_id": 2, "reason": "tts_unavailable", "active_order": "DH-1005", "transcript_turns": 4, "t_rel": 29.164}
+{"t": 9810.3838, "event": "audio_out", "turn_id": 2, "since_speech_end_ms": {"speech_end": 0.0, "endpoint": 609.7, "stt_done": 903.5, "reply_ready": 2556.4, "audio_out": 2562.5}, "t_rel": 29.165}
+{"t": 9810.3839, "event": "state", "turn_id": 2, "frm": "THINKING", "to": "SPEAKING", "reason": "first_audio", "t_rel": 29.165}
+{"t": 9818.9707, "event": "tts_gave_up", "turn_id": 2, "sentence_index": 0, "t_rel": 37.752}
+{"t": 9818.9713, "event": "assistant_played", "turn_id": 2, "status": "played", "text": "Sorry, I'm having trouble speaking right now. I'm connecting you to someone from our team.", "t_rel": 37.752}
+{"t": 9818.9715, "event": "state", "turn_id": 2, "frm": "SPEAKING", "to": "LISTENING", "reason": "playback_done", "t_rel": 37.752}
+{"t": 9819.8423, "event": "caller_clip", "clip": "q06_battery", "seconds": 4.41, "t_rel": 38.623}
+{"t": 9820.7122, "event": "vad", "kind": "onset", "t_ms": 39488, "state": "LISTENING", "turn_id": 2, "t_rel": 39.493}
+{"t": 9820.7127, "event": "call_turn", "turn_id": 3, "reason": "speech", "t_rel": 39.494}
+{"t": 9820.713, "event": "utterance_start", "turn_id": 3, "speech_start_ms": 39232, "frames_from_ring": 18, "carried": 0, "t_rel": 39.494}
+{"t": 9820.7132, "event": "state", "turn_id": 3, "frm": "LISTENING", "to": "USER_SPEAKING", "reason": "speech", "t_rel": 39.494}
+{"t": 9821.2405, "event": "vad", "kind": "commit", "t_ms": 40032, "state": "USER_SPEAKING", "turn_id": 3, "t_rel": 40.021}
+{"t": 9823.1586, "event": "vad", "kind": "pause", "t_ms": 41952, "state": "USER_SPEAKING", "turn_id": 3, "t_rel": 41.939}
+{"t": 9823.1589, "event": "state", "turn_id": 3, "frm": "USER_SPEAKING", "to": "ENDPOINTING", "reason": "pause", "t_rel": 41.94}
+{"t": 9823.4575, "event": "vad", "kind": "end", "t_ms": 42240, "state": "ENDPOINTING", "turn_id": 3, "t_rel": 42.238}
+{"t": 9823.458, "event": "utterance_end", "turn_id": 3, "seconds": 3.33, "last_speech_ms": 41632, "t_rel": 42.239}
+{"t": 9823.4582, "event": "state", "turn_id": 3, "frm": "ENDPOINTING", "to": "TRANSCRIBING", "reason": "end", "t_rel": 42.239}
+{"t": 9823.7492, "event": "stt_ok", "turn_id": 3, "provider": "whisper-large-v3-turbo", "attempt": 1, "ms": 290.0, "t_rel": 42.53}
+{"t": 9823.7495, "event": "transcript", "turn_id": 3, "text": "How long does the battery last on a full charge?", "t_rel": 42.53}
+{"t": 9823.7498, "event": "state", "turn_id": 3, "frm": "TRANSCRIBING", "to": "THINKING", "reason": "transcript", "t_rel": 42.531}
+{"t": 9823.75, "event": "turn_start", "session_id": "s5e_tts_all_down-21799f", "turn_id": 3, "text": "How long does the battery last on a full charge?", "t_rel": 42.531}
+{"t": 9824.0016, "event": "llm_ok", "label": "input_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 251.3, "prompt_tokens": 797, "completion_tokens": 30, "t_rel": 42.782}
+{"t": 9824.0019, "event": "input_guard", "session_id": "s5e_tts_all_down-21799f", "verdict": "allow", "latency_ms": 251.7, "t_rel": 42.783}
+{"t": 9824.0022, "event": "route", "session_id": "s5e_tts_all_down-21799f", "intent": "product_question", "predicted": "product_question", "confidence": 0.99, "cached": true, "fallback": null, "t_rel": 42.783}
+{"t": 9824.0799, "event": "rag_retrieve", "session_id": "s5e_tts_all_down-21799f", "floor": 0.55, "hits": [{"doc": "05_battery_charging", "section": "If the battery does not hold charge", "score": 0.634}, {"doc": "05_battery_charging", "section": "Checking battery level", "score": 0.604}, {"doc": "05_battery_charging", "section": "Battery care", "score": 0.586}, {"doc": "05_battery_charging", "section": "How charging works", "score": 0.577}], "kept": 4, "t_rel": 42.861}
+{"t": 9824.24, "event": "caller_clip_end", "clip": "q06_battery", "t_rel": 43.021}
+{"t": 9824.4985, "event": "llm_ok", "label": "rag", "model": "openai/gpt-oss-120b", "key": 1, "attempt": 1, "latency_ms": 418.4, "prompt_tokens": 609, "completion_tokens": 27, "t_rel": 43.279}
+{"t": 9824.9698, "event": "llm_ok", "label": "output_guard", "model": "openai/gpt-oss-20b", "key": 1, "attempt": 1, "latency_ms": 470.8, "prompt_tokens": 754, "completion_tokens": 96, "t_rel": 43.751}
+{"t": 9824.9702, "event": "output_guard", "session_id": "s5e_tts_all_down-21799f", "scope": "mixed", "changed": false, "fail_closed": false, "reason": null, "violations": [], "latency_ms": 471.3, "t_rel": 43.751}
+{"t": 9824.9705, "event": "turn_end", "session_id": "s5e_tts_all_down-21799f", "turn_id": 3, "text": "I don't have that information.", "blocked": false, "block_category": null, "intent": "product_question", "agent": "rag", "guard_changed": false, "marks_ms": {"guard_done": 252.0, "route_done": 252.1, "agent_done": 748.9, "output_guard_done": 1220.4, "total": 1220.5}, "ledger": {"orders": {}, "kb_passages": ["05_battery_charging / If the battery does not hold charge", "05_battery_charging / Checking battery level", "05_battery_charging / Battery care", "05_battery_charging / How charging works"], "lookups_failed": []}, "t_rel": 43.751}
+{"t": 9825.5857, "event": "tts_ok", "turn_id": 3, "provider": "edge-tts", "attempt": 1, "ms": 612.1, "t_rel": 44.367}
+{"t": 9825.5862, "event": "audio_out", "turn_id": 3, "since_speech_end_ms": {"speech_end": 0.0, "endpoint": 618.5, "stt_done": 910.1, "reply_ready": 2134.0, "audio_out": 2746.6}, "t_rel": 44.367}
+{"t": 9825.5864, "event": "state", "turn_id": 3, "frm": "THINKING", "to": "SPEAKING", "reason": "first_audio", "t_rel": 44.367}
+{"t": 9828.7602, "event": "assistant_played", "turn_id": 3, "status": "played", "text": "I don't have that information.", "t_rel": 47.541}
+{"t": 9828.7607, "event": "state", "turn_id": 3, "frm": "SPEAKING", "to": "LISTENING", "reason": "playback_done", "t_rel": 47.542}
+{"t": 9830.2929, "event": "call_end", "turn_id": 3, "state": "LISTENING", "utterance_ends": 3, "t_rel": 49.074}

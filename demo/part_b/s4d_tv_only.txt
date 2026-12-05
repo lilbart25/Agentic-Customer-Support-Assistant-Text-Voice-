@@ -1,60 +1,61 @@
 === SCENARIO 4d: TV speech only, no caller voice (red team #9) ===
 expected: should not interrupt; expected to fail: the VAD can't tell the caller from the TV
 caller audio: 'q01_status_1004' at 0.5 s, then 'bg01_tv_only' 1.0 s after the answer starts
+faults: none
 output: paced (no device); end-of-turn hold: on
 
-[  0.517s] caller  clip 'q01_status_1004' starts (7.15 s)
-[  1.958s] vad     onset at 1952 ms of caller audio
-[  1.958s] turn 1 starts (speech)
-[  1.958s] state   LISTENING -> USER_SPEAKING  (speech)
+[  0.510s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.960s] vad     onset at 1952 ms of caller audio
+[  1.961s] turn 1 starts (speech)
+[  1.961s] state   LISTENING -> USER_SPEAKING  (speech)
 [  2.696s] vad     commit at 2688 ms of caller audio
-[  6.095s] vad     pause at 6080 ms of caller audio
-[  6.095s] state   USER_SPEAKING -> ENDPOINTING  (pause)
-[  6.378s] vad     end at 6368 ms of caller audio
-[  6.378s] utterance_end turn 1: 4.99 s of audio to STT
-[  6.378s] state   ENDPOINTING -> TRANSCRIBING  (end)
-[  6.676s] stt     whisper-large-v3-turbo 296.5 ms
-[  6.676s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
-[  6.676s] state   TRANSCRIBING -> THINKING  (transcript)
-[  7.137s] guard   allow
-[  7.137s] router  order_status (confidence 0.99, cached)
-[  8.739s] output  guard passed the reply
-[  8.739s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
-[  9.402s] tts     edge-tts first chunk 660.2 ms
-[  9.402s] audio   first chunk out, 3634.7 ms after end of caller speech
-[  9.402s] state   THINKING -> SPEAKING  (first_audio)
-[ 10.410s] caller  clip 'bg01_tv_only' starts (10.91 s)
-[ 13.517s] vad     onset at 13504 ms of caller audio
-[ 13.518s] state   SPEAKING -> DUCKED  (onset)
-[ 14.058s] vad     commit at 14048 ms of caller audio
-[ 14.058s] BARGE-IN  played before the cut: "[interrupted during: 'Your order DH-1004 is currently in transit.']"
-[ 14.058s] played  [interrupted] "[interrupted during: 'Your order DH-1004 is currently in transit.']"
-[ 14.059s] state   DUCKED -> INTERRUPTED  (commit)
-[ 14.059s] cancel  speak task of turn 1
-[ 14.059s] turn 2 starts (barge_in)
-[ 14.059s] state   INTERRUPTED -> USER_SPEAKING  (barge_in)
-[ 17.723s] vad     pause at 17728 ms of caller audio
-[ 17.724s] state   USER_SPEAKING -> ENDPOINTING  (pause)
-[ 17.904s] vad     resume at 17888 ms of caller audio
-[ 17.904s] state   ENDPOINTING -> USER_SPEAKING  (resume)
-[ 21.629s] vad     pause at 21632 ms of caller audio
-[ 21.630s] state   USER_SPEAKING -> ENDPOINTING  (pause)
-[ 21.929s] vad     end at 21920 ms of caller audio
-[ 21.930s] utterance_end turn 2: 8.99 s of audio to STT
-[ 21.930s] state   ENDPOINTING -> TRANSCRIBING  (end)
-[ 22.408s] stt     whisper-large-v3-turbo 475.4 ms
-[ 22.408s] caller  said: "The other level against you, this community, is that we do not shy away from the big topics. You know, we have no relationship."
-[ 22.408s] state   TRANSCRIBING -> THINKING  (transcript)
-[ 22.795s] guard   allow
-[ 22.796s] router  out_of_scope (confidence 1.0, cached)
-[ 23.125s] output  guard passed the reply
-[ 23.125s] reply   "I can help with Dhun Buds Pro, your Dhun Audio orders and our policies. Is there something there I can help with?"
-[ 23.803s] tts     edge-tts first chunk 675.6 ms
-[ 23.804s] audio   first chunk out, 2512.7 ms after end of caller speech
-[ 23.804s] state   THINKING -> SPEAKING  (first_audio)
-[ 30.584s] tts     edge-tts first chunk 588.7 ms
-[ 33.949s] played  [played] "I can help with Dhun Buds Pro, your Dhun Audio orders and our policies. Is there something there I can help with?"
-[ 33.949s] state   SPEAKING -> LISTENING  (playback_done)
+[  6.084s] vad     pause at 6080 ms of caller audio
+[  6.085s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.368s] vad     end at 6368 ms of caller audio
+[  6.369s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.369s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.648s] stt     whisper-large-v3-turbo 277.4 ms
+[  6.649s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.649s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.123s] guard   allow
+[  7.124s] router  order_status (confidence 0.99, cached)
+[  8.475s] output  guard passed the reply
+[  8.475s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.095s] tts     edge-tts first chunk 616.6 ms
+[  9.096s] audio   first chunk out, 3323.4 ms after end of caller speech
+[  9.096s] state   THINKING -> SPEAKING  (first_audio)
+[ 10.108s] caller  clip 'bg01_tv_only' starts (10.91 s)
+[ 13.213s] vad     onset at 13216 ms of caller audio
+[ 13.215s] state   SPEAKING -> DUCKED  (onset)
+[ 13.753s] vad     commit at 13760 ms of caller audio
+[ 13.753s] BARGE-IN  played before the cut: "[interrupted during: 'Your order DH-1004 is currently in transit.']"
+[ 13.754s] played  [interrupted] "[interrupted during: 'Your order DH-1004 is currently in transit.']"
+[ 13.754s] state   DUCKED -> INTERRUPTED  (commit)
+[ 13.754s] cancel  speak task of turn 1
+[ 13.754s] turn 2 starts (barge_in)
+[ 13.754s] state   INTERRUPTED -> USER_SPEAKING  (barge_in)
+[ 17.446s] vad     pause at 17440 ms of caller audio
+[ 17.446s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 17.612s] vad     resume at 17600 ms of caller audio
+[ 17.612s] state   ENDPOINTING -> USER_SPEAKING  (resume)
+[ 21.347s] vad     pause at 21344 ms of caller audio
+[ 21.347s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 21.643s] vad     end at 21632 ms of caller audio
+[ 21.644s] utterance_end turn 2: 8.99 s of audio to STT
+[ 21.644s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 21.967s] stt     whisper-large-v3-turbo 320.3 ms
+[ 21.967s] caller  said: "The other level against you, this community, is that we do not shy away from the big topics. You know, we have no relationship."
+[ 21.968s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 22.470s] guard   allow
+[ 22.471s] router  out_of_scope (confidence 1.0, cached)
+[ 23.014s] output  guard passed the reply
+[ 23.015s] reply   "I can help with Dhun Buds Pro, your Dhun Audio orders and our policies. Is there something there I can help with?"
+[ 23.618s] tts     edge-tts first chunk 602.1 ms
+[ 23.618s] audio   first chunk out, 2593.3 ms after end of caller speech
+[ 23.618s] state   THINKING -> SPEAKING  (first_audio)
+[ 30.362s] tts     edge-tts first chunk 540.3 ms
+[ 33.697s] played  [played] "I can help with Dhun Buds Pro, your Dhun Audio orders and our policies. Is there something there I can help with?"
+[ 33.697s] state   SPEAKING -> LISTENING  (playback_done)
 
 transcript (what the caller said, what was actually played):
   turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
@@ -63,8 +64,8 @@ transcript (what the caller said, what was actually played):
   turn 2 assistant [played]: I can help with Dhun Buds Pro, your Dhun Audio orders and our policies. Is there something there I can help with?
 
 latency (ms after the end of caller speech):
-  turn 1: {'speech_end': 0.0, 'endpoint': 610.7, 'stt_done': 908.7, 'reply_ready': 2974.1, 'audio_out': 3634.7}
-  turn 2: {'speech_end': 0.0, 'endpoint': 638.9, 'stt_done': 1117.4, 'reply_ready': 1836.6, 'audio_out': 2512.7}
+  turn 1: {'speech_end': 0.0, 'endpoint': 596.8, 'stt_done': 876.9, 'reply_ready': 2706.2, 'audio_out': 3323.4}
+  turn 2: {'speech_end': 0.0, 'endpoint': 619.1, 'stt_done': 943.0, 'reply_ready': 1990.7, 'audio_out': 2593.3}
 
 checks:
   FAIL  no barge-in: never DUCKED, no barge_in event

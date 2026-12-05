@@ -1,0 +1,101 @@
+=== SCENARIO 5b: STT down mid-call (injected network error on both models, turn 2) ===
+expected: both models fail (one retry each) -> 'Sorry, I didn't catch that' -> turn 3 works again
+caller audio: 'q01_status_1004' at 0.5 s, then room tone only; next turns: q02_status_1005, q06_battery
+faults: STT network on turn 2 (all)
+output: paced (no device); end-of-turn hold: on
+
+[  0.519s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.964s] vad     onset at 1952 ms of caller audio
+[  1.964s] turn 1 starts (speech)
+[  1.965s] state   LISTENING -> USER_SPEAKING  (speech)
+[  2.696s] vad     commit at 2688 ms of caller audio
+[  6.088s] vad     pause at 6080 ms of caller audio
+[  6.089s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.373s] vad     end at 6368 ms of caller audio
+[  6.374s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.374s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.643s] stt     whisper-large-v3-turbo 268.5 ms
+[  6.643s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.643s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.106s] guard   allow
+[  7.106s] router  order_status (confidence 0.99, cached)
+[  8.739s] output  guard passed the reply
+[  8.739s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.302s] tts     edge-tts first chunk 560.9 ms
+[  9.302s] audio   first chunk out, 3530.4 ms after end of caller speech
+[  9.302s] state   THINKING -> SPEAKING  (first_audio)
+[ 15.720s] tts     edge-tts first chunk 575.3 ms
+[ 20.510s] played  [played] "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[ 20.511s] state   SPEAKING -> LISTENING  (playback_done)
+[ 21.386s] caller  clip 'q02_status_1005' starts (6.22 s)
+[ 23.056s] vad     onset at 23040 ms of caller audio
+[ 23.056s] turn 2 starts (speech)
+[ 23.056s] state   LISTENING -> USER_SPEAKING  (speech)
+[ 23.602s] vad     commit at 23584 ms of caller audio
+[ 26.103s] vad     pause at 26080 ms of caller audio
+[ 26.103s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 26.381s] vad     end at 26368 ms of caller audio
+[ 26.381s] utterance_end turn 2: 3.9 s of audio to STT
+[ 26.381s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 26.383s] stt_fault_injected  {"turn_id": 2, "provider": "whisper-large-v3-turbo", "mode": "network"}
+[ 26.383s] stt_fail  {"turn_id": 2, "provider": "whisper-large-v3-turbo", "attempt": 1, "error": "ProviderNetworkError", "detail": "injected: network unreachable", "ms": 0.4}
+[ 26.580s] stt_fault_injected  {"turn_id": 2, "provider": "whisper-large-v3-turbo", "mode": "network"}
+[ 26.581s] stt_fail  {"turn_id": 2, "provider": "whisper-large-v3-turbo", "attempt": 2, "error": "ProviderNetworkError", "detail": "injected: network unreachable", "ms": 2.0}
+[ 26.582s] stt_fault_injected  {"turn_id": 2, "provider": "whisper-large-v3", "mode": "network"}
+[ 26.582s] stt_fail  {"turn_id": 2, "provider": "whisper-large-v3", "attempt": 1, "error": "ProviderNetworkError", "detail": "injected: network unreachable", "ms": 1.7}
+[ 26.804s] stt_fault_injected  {"turn_id": 2, "provider": "whisper-large-v3", "mode": "network"}
+[ 26.805s] stt_fail  {"turn_id": 2, "provider": "whisper-large-v3", "attempt": 2, "error": "ProviderNetworkError", "detail": "injected: network unreachable", "ms": 2.4}
+[ 26.806s] stt_chain_failed  {"turn_id": 2, "attempts": [{"provider": "whisper-large-v3-turbo", "attempt": 1, "error": "ProviderNetworkError"}, {"provider": "whisper-large-v3-turbo", "attem
+[ 26.806s] stt_failed  {"turn_id": 2}
+[ 26.806s] state   TRANSCRIBING -> THINKING  (stt_failed)
+[ 27.348s] tts     edge-tts first chunk 542.2 ms
+[ 27.349s] audio   first chunk out, 1582.9 ms after end of caller speech
+[ 27.349s] state   THINKING -> SPEAKING  (first_audio)
+[ 31.460s] tts     edge-tts first chunk 511.9 ms
+[ 33.995s] played  [played] "Sorry, I didn't catch that. Could you say it again?"
+[ 33.995s] state   SPEAKING -> LISTENING  (playback_done)
+[ 34.831s] caller  clip 'q06_battery' starts (4.41 s)
+[ 35.689s] vad     onset at 35680 ms of caller audio
+[ 35.689s] turn 3 starts (speech)
+[ 35.689s] state   LISTENING -> USER_SPEAKING  (speech)
+[ 36.247s] vad     commit at 36224 ms of caller audio
+[ 38.168s] vad     pause at 38144 ms of caller audio
+[ 38.168s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 38.446s] vad     end at 38432 ms of caller audio
+[ 38.447s] utterance_end turn 3: 3.33 s of audio to STT
+[ 38.447s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 38.723s] stt     whisper-large-v3-turbo 275.1 ms
+[ 38.723s] caller  said: "How long does the battery last on a full charge?"
+[ 38.723s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 39.188s] guard   allow
+[ 39.188s] router  product_question (confidence 0.99, cached)
+[ 40.106s] output  guard passed the reply
+[ 40.106s] reply   "I don't have that information."
+[ 40.675s] tts     edge-tts first chunk 568.1 ms
+[ 40.676s] audio   first chunk out, 2844.3 ms after end of caller speech
+[ 40.676s] state   THINKING -> SPEAKING  (first_audio)
+[ 43.748s] played  [played] "I don't have that information."
+[ 43.749s] state   SPEAKING -> LISTENING  (playback_done)
+
+transcript (what the caller said, what was actually played):
+  turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
+  turn 1 assistant [played]: Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.
+  turn 2 assistant [played]: Sorry, I didn't catch that. Could you say it again?
+  turn 3 caller   : How long does the battery last on a full charge?
+  turn 3 assistant [played]: I don't have that information.
+
+latency (ms after the end of caller speech):
+  turn 1: {'speech_end': 0.0, 'endpoint': 602.2, 'stt_done': 871.5, 'reply_ready': 2969.1, 'audio_out': 3530.4}
+  turn 2: {'speech_end': 0.0, 'endpoint': 615.6, 'stt_done': 1040.2, 'reply_ready': 1040.3, 'audio_out': 1582.9}
+  turn 3: {'speech_end': 0.0, 'endpoint': 615.5, 'stt_done': 891.8, 'reply_ready': 2275.8, 'audio_out': 2844.3}
+
+checks:
+  PASS  turn 2: every STT provider failed
+  PASS  turn 2: caller asked to repeat
+  PASS  turn 3: back on whisper-large-v3-turbo
+  INFO  turn 2 STT: stt_fail whisper-large-v3-turbo ProviderNetworkError 0.4; stt_fail whisper-large-v3-turbo ProviderNetworkError 2.0; stt_fail whisper-large-v3 ProviderNetworkError 1.7; stt_fail whisper-large-v3 ProviderNetworkError 2.4
+  PASS  3 turns, 3 utterance_ends, no timeout
+  PASS  every turn ended in audio
+
+SCENARIO 5b: PASS
+

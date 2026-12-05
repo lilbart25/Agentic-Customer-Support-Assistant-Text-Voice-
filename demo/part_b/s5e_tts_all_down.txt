@@ -1,0 +1,104 @@
+=== SCENARIO 5e: TTS down mid-call (injected network error on edge-tts and pyttsx3, turn 2) ===
+expected: the pre-recorded apology plays, a handoff is recorded; turn 3 speaks normally
+caller audio: 'q01_status_1004' at 0.5 s, then room tone only; next turns: q02_status_1005, q06_battery
+faults: TTS network on turn 2 (all)
+output: paced (no device); end-of-turn hold: on
+
+[  0.507s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.939s] vad     onset at 1952 ms of caller audio
+[  1.940s] turn 1 starts (speech)
+[  1.940s] state   LISTENING -> USER_SPEAKING  (speech)
+[  2.675s] vad     commit at 2688 ms of caller audio
+[  6.074s] vad     pause at 6080 ms of caller audio
+[  6.075s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.356s] vad     end at 6368 ms of caller audio
+[  6.356s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.357s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.616s] stt     whisper-large-v3-turbo 257.8 ms
+[  6.616s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.616s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.051s] guard   allow
+[  7.052s] router  order_status (confidence 0.99, cached)
+[  8.945s] output  guard passed the reply
+[  8.945s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.612s] tts     edge-tts first chunk 664.4 ms
+[  9.613s] audio   first chunk out, 3875.1 ms after end of caller speech
+[  9.613s] state   THINKING -> SPEAKING  (first_audio)
+[ 16.407s] tts     edge-tts first chunk 585.7 ms
+[ 21.356s] played  [played] "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[ 21.357s] state   SPEAKING -> LISTENING  (playback_done)
+[ 22.241s] caller  clip 'q02_status_1005' starts (6.22 s)
+[ 23.892s] vad     onset at 23904 ms of caller audio
+[ 23.893s] turn 2 starts (speech)
+[ 23.893s] state   LISTENING -> USER_SPEAKING  (speech)
+[ 24.441s] vad     commit at 24448 ms of caller audio
+[ 26.942s] vad     pause at 26944 ms of caller audio
+[ 26.942s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 27.211s] vad     end at 27232 ms of caller audio
+[ 27.211s] utterance_end turn 2: 3.9 s of audio to STT
+[ 27.212s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 27.505s] stt     whisper-large-v3-turbo 290.5 ms
+[ 27.505s] caller  said: "When will order DH-1005 be delivered?"
+[ 27.505s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 27.969s] guard   allow
+[ 27.970s] router  order_status (confidence 0.99, cached)
+[ 29.157s] output  guard passed the reply
+[ 29.158s] reply   "Your order DH-1005 is dispatched and is expected to be delivered on 2026-12-07."
+[ 29.161s] tts_fault_injected  {"turn_id": 2, "provider": "edge-tts", "mode": "network"}
+[ 29.161s] tts_fail  {"turn_id": 2, "provider": "edge-tts", "attempt": 1, "error": "ProviderNetworkError", "detail": "injected: network unreachable", "ms": 2.9}
+[ 29.162s] tts_fault_injected  {"turn_id": 2, "provider": "pyttsx3", "mode": "network"}
+[ 29.162s] tts_fail  {"turn_id": 2, "provider": "pyttsx3", "attempt": 1, "error": "ProviderNetworkError", "detail": "injected: network unreachable", "ms": 0.3}
+[ 29.162s] tts_chain_failed  {"turn_id": 2, "attempts": [{"provider": "edge-tts", "attempt": 1, "error": "ProviderNetworkError"}, {"provider": "pyttsx3", "attempt": 1, "error": "ProviderNet
+[ 29.164s] HANDOFF caller told a human takes over (tts_unavailable)
+[ 29.164s] handoff record for a human: reason tts_unavailable, 4 transcript entries
+[ 29.165s] audio   first chunk out, 2562.5 ms after end of caller speech
+[ 29.165s] state   THINKING -> SPEAKING  (first_audio)
+[ 37.752s] tts_gave_up  {"turn_id": 2, "sentence_index": 0}
+[ 37.752s] played  [played] "Sorry, I'm having trouble speaking right now. I'm connecting you to someone from our team."
+[ 37.752s] state   SPEAKING -> LISTENING  (playback_done)
+[ 38.623s] caller  clip 'q06_battery' starts (4.41 s)
+[ 39.493s] vad     onset at 39488 ms of caller audio
+[ 39.494s] turn 3 starts (speech)
+[ 39.494s] state   LISTENING -> USER_SPEAKING  (speech)
+[ 40.021s] vad     commit at 40032 ms of caller audio
+[ 41.939s] vad     pause at 41952 ms of caller audio
+[ 41.940s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 42.238s] vad     end at 42240 ms of caller audio
+[ 42.239s] utterance_end turn 3: 3.33 s of audio to STT
+[ 42.239s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 42.530s] stt     whisper-large-v3-turbo 290.0 ms
+[ 42.530s] caller  said: "How long does the battery last on a full charge?"
+[ 42.531s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 42.783s] guard   allow
+[ 42.783s] router  product_question (confidence 0.99, cached)
+[ 43.751s] output  guard passed the reply
+[ 43.751s] reply   "I don't have that information."
+[ 44.367s] tts     edge-tts first chunk 612.1 ms
+[ 44.367s] audio   first chunk out, 2746.6 ms after end of caller speech
+[ 44.367s] state   THINKING -> SPEAKING  (first_audio)
+[ 47.541s] played  [played] "I don't have that information."
+[ 47.542s] state   SPEAKING -> LISTENING  (playback_done)
+
+transcript (what the caller said, what was actually played):
+  turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
+  turn 1 assistant [played]: Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.
+  turn 2 caller   : When will order DH-1005 be delivered?
+  turn 2 assistant [played]: Sorry, I'm having trouble speaking right now. I'm connecting you to someone from our team.
+  turn 3 caller   : How long does the battery last on a full charge?
+  turn 3 assistant [played]: I don't have that information.
+
+latency (ms after the end of caller speech):
+  turn 1: {'speech_end': 0.0, 'endpoint': 618.7, 'stt_done': 878.3, 'reply_ready': 3210.0, 'audio_out': 3875.1}
+  turn 2: {'speech_end': 0.0, 'endpoint': 609.7, 'stt_done': 903.5, 'reply_ready': 2556.4, 'audio_out': 2562.5}
+  turn 3: {'speech_end': 0.0, 'endpoint': 618.5, 'stt_done': 910.1, 'reply_ready': 2134.0, 'audio_out': 2746.6}
+
+checks:
+  PASS  turn 2: every TTS provider failed
+  PASS  turn 2: the recorded apology was played
+  PASS  turn 2: handoff recorded (the apology says a human takes over)
+  PASS  turn 3: spoken normally again
+  PASS  3 turns, 3 utterance_ends, no timeout
+  PASS  every turn ended in audio
+
+SCENARIO 5e: PASS
+

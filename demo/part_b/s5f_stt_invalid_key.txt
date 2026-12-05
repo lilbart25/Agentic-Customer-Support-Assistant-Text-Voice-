@@ -1,0 +1,73 @@
+=== SCENARIO 5f: real failure: the primary STT model has an invalid API key ===
+expected: Groq answers 401 on every turn -> no retry -> whisper-large-v3 (valid key) transcribes
+caller audio: 'q01_status_1004' at 0.5 s, then room tone only; next turns: q06_battery
+faults: real: stt_invalid_key
+output: paced (no device); end-of-turn hold: on
+
+[  0.528s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.960s] vad     onset at 1952 ms of caller audio
+[  1.960s] turn 1 starts (speech)
+[  1.961s] state   LISTENING -> USER_SPEAKING  (speech)
+[  2.713s] vad     commit at 2688 ms of caller audio
+[  6.095s] vad     pause at 6080 ms of caller audio
+[  6.096s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.379s] vad     end at 6368 ms of caller audio
+[  6.380s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.380s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.508s] stt_fail  {"turn_id": 1, "provider": "whisper-large-v3-turbo", "attempt": 1, "error": "ProviderAuthError", "detail": "Error code: 401 - {'error': {'message': 'Invalid API
+[  6.831s] stt     whisper-large-v3 322.9 ms
+[  6.831s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.831s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.254s] guard   allow
+[  7.254s] router  order_status (confidence 0.99, cached)
+[  8.620s] output  guard passed the reply
+[  8.620s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.297s] tts     edge-tts first chunk 666.0 ms
+[  9.297s] audio   first chunk out, 3521.3 ms after end of caller speech
+[  9.298s] state   THINKING -> SPEAKING  (first_audio)
+[ 16.108s] tts     edge-tts first chunk 583.3 ms
+[ 21.111s] played  [played] "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[ 21.112s] state   SPEAKING -> LISTENING  (playback_done)
+[ 21.976s] caller  clip 'q06_battery' starts (4.41 s)
+[ 22.828s] vad     onset at 22816 ms of caller audio
+[ 22.828s] turn 2 starts (speech)
+[ 22.829s] state   LISTENING -> USER_SPEAKING  (speech)
+[ 23.379s] vad     commit at 23360 ms of caller audio
+[ 25.296s] vad     pause at 25280 ms of caller audio
+[ 25.296s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 25.578s] vad     end at 25568 ms of caller audio
+[ 25.579s] utterance_end turn 2: 3.33 s of audio to STT
+[ 25.579s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 25.684s] stt_fail  {"turn_id": 2, "provider": "whisper-large-v3-turbo", "attempt": 1, "error": "ProviderAuthError", "detail": "Error code: 401 - {'error': {'message': 'Invalid API
+[ 26.029s] stt     whisper-large-v3 345.1 ms
+[ 26.030s] caller  said: "How long does the battery last on a full charge?"
+[ 26.030s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 26.504s] guard   allow
+[ 26.504s] router  product_question (confidence 0.99, cached)
+[ 27.601s] output  guard passed the reply
+[ 27.601s] reply   "I don't have that information."
+[ 28.307s] tts     edge-tts first chunk 705.5 ms
+[ 28.308s] audio   first chunk out, 3333.9 ms after end of caller speech
+[ 28.308s] state   THINKING -> SPEAKING  (first_audio)
+[ 31.546s] played  [played] "I don't have that information."
+[ 31.546s] state   SPEAKING -> LISTENING  (playback_done)
+
+transcript (what the caller said, what was actually played):
+  turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
+  turn 1 assistant [played]: Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.
+  turn 2 caller   : How long does the battery last on a full charge?
+  turn 2 assistant [played]: I don't have that information.
+
+latency (ms after the end of caller speech):
+  turn 1: {'speech_end': 0.0, 'endpoint': 604.3, 'stt_done': 1055.3, 'reply_ready': 2854.4, 'audio_out': 3521.3}
+  turn 2: {'speech_end': 0.0, 'endpoint': 604.9, 'stt_done': 1055.9, 'reply_ready': 2627.9, 'audio_out': 3333.9}
+
+checks:
+  PASS  real 401 from Groq on the primary model, every turn, not retried
+  PASS  every turn transcribed by whisper-large-v3
+  INFO  turn 1 STT: stt_fail whisper-large-v3-turbo ProviderAuthError 125.9; stt_ok whisper-large-v3  322.9
+  PASS  2 turns, 2 utterance_ends, no timeout
+  PASS  every turn ended in audio
+
+SCENARIO 5f: PASS
+
