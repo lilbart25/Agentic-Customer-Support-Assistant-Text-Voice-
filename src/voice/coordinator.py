@@ -199,6 +199,7 @@ class Coordinator:
         vad_config: VadConfig = VadConfig(),
         preroll_ms: float = 300,
         record_played: Callable[[int, str, str], None] | None = None,
+        handoff: Callable[[str], None] | None = None,       # (reason) when we tell the caller a human takes over
         mid_thought: Callable[[str], str | None] | None = ends_mid_thought,  # None: never hold
         hold_s: float = HOLD_S,
         limits: tuple[float, float, float] = (STT_LIMIT_S, RESPOND_LIMIT_S, SPEAK_STALL_S),
@@ -208,6 +209,8 @@ class Coordinator:
         self.tracker = VadTracker(vad_config)
         self.preroll_ms = preroll_ms
         self.record_played = record_played
+        self.handoff = handoff
+        self._handed_off: set[int] = set()
         self.mid_thought, self.hold_s = mid_thought, hold_s
         self.stt_limit_s, self.respond_limit_s, self.speak_stall_s = limits
 
@@ -339,6 +342,8 @@ class Coordinator:
         elif isinstance(event, SentenceStarted):
             if event.turn_id == self._speaking_turn:
                 self._turn(event.turn_id).sentences[event.index] = event.text
+                if event.text == APOLOGY_TEXT:
+                    self._hand_off(event.turn_id, "tts_unavailable")
         elif isinstance(event, SentenceDone):
             if event.turn_id == self._speaking_turn:
                 self._turn(event.turn_id).done.add(event.index)
@@ -532,6 +537,8 @@ class Coordinator:
               chunks: AsyncIterator[Any] | None = None) -> None:
         turn = self._turn(turn_id)
         turn.reply_text, turn.pipeline_turn = text, pipeline_turn
+        if text == TURN_FAILED:
+            self._hand_off(turn_id, "voice_turn_failed")
         turn.sentences, turn.done, turn.played_any = {}, set(), False
         self._mark(turn_id, "reply_ready")
         self._speaking_turn = turn_id
@@ -588,6 +595,15 @@ class Coordinator:
 
     async def _apology(self) -> AsyncIterator[SpeechChunk]:
         yield SpeechChunk(0, APOLOGY_TEXT, load_clip(APOLOGY_CLIP), "apology_clip")
+
+    def _hand_off(self, turn_id: int, reason: str) -> None:
+        """The caller is being told a human takes over: record it once per turn."""
+        if turn_id in self._handed_off:
+            return
+        self._handed_off.add(turn_id)
+        log_event("voice_handoff", turn_id=turn_id, reason=reason)
+        if self.handoff is not None:
+            self.handoff(reason)
 
     def _on_audio_out(self, event: AudioOut) -> None:
         if event.turn_id != self._speaking_turn:

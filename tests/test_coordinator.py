@@ -465,3 +465,13 @@ def test_watchdog_ends_a_hung_turn_in_audio(stuck, spoken):
             assert any(t["text"] == spoken for t in call.assistant())
             assert call.coord.state == State.LISTENING
     run(test)
+
+
+def test_handoff_is_recorded_once_when_the_caller_is_told_a_human_takes_over():
+    async def test():
+        reasons = []
+        async with Call(pipeline=FakePipeline(error=RuntimeError("boom")), handoff=reasons.append) as call:
+            await call.utterance()
+            await call.play(20)
+            assert call.assistant()[0]["text"] == TURN_FAILED and reasons == ["voice_turn_failed"]
+    run(test)
