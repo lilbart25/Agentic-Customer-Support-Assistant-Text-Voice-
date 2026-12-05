@@ -3,6 +3,7 @@
     python -m src.voice.scenario_runner                # every scenario, audio on the default device
     python -m src.voice.scenario_runner --only 3       # one scenario (repeatable)
     python -m src.voice.scenario_runner --no-audio     # same timing, nothing played
+    python -m src.voice.scenario_runner --only 4c --no-hold   # without the end-of-turn hold
 
 Each scenario is one call. The caller asks a question (a recorded clip); the assistant
 answers through the real pipeline (input guard, router, agent, output guard on Groq) and
@@ -38,6 +39,7 @@ from src.models import Session
 from src.tools.orders import check_orders_db
 from src.voice.audio import CLIPS_DIR, FRAME_MS, FRAME_SAMPLES, SAMPLE_RATE, load_clip
 from src.voice.coordinator import Coordinator, Hangup, session_recorder
+from src.voice.endpointing import ends_mid_thought
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "demo" / "part_b"
@@ -57,6 +59,9 @@ class Inject:
     mix_gain: float = 1.0
 
 
+Check = tuple[str, bool | None]     # None: an observation to report, not a pass/fail
+
+
 @dataclass(frozen=True)
 class Scenario:
     key: str                         # file name, e.g. s3_interrupt
@@ -65,7 +70,8 @@ class Scenario:
     expected: str
     opening: str
     injects: tuple[Inject, ...]
-    check: Callable[["Run"], list[tuple[str, bool]]]
+    check: Callable[["Run"], list[Check]]
+    known_failure: str = ""          # red-team entry this scenario demonstrates
 
 
 @dataclass
@@ -86,31 +92,75 @@ class Run:
     def user(self) -> list[dict[str, Any]]:
         return [t for t in self.coord.transcript if t["role"] == "user"]
 
+    def ended_cleanly(self) -> bool:
+        return self.coord.state.value == "LISTENING" and not self.timed_out
+
 
 # --- checks ----------------------------------------------------------------------------------
 
-def uninterrupted(run: Run) -> list[tuple[str, bool]]:
+def uninterrupted(run: Run) -> list[Check]:
     assistant = run.assistant()
     return [
         ("no barge-in: never DUCKED, no barge_in event", "DUCKED" not in run.states() and not run.events("barge_in")),
         ("one turn, one utterance_end", run.coord.turn_id == 1 and run.coord.utterance_ends == 1),
         ("answer played to the end", len(assistant) == 1 and assistant[0]["status"] == "played"),
-        ("call back to LISTENING", run.coord.state.value == "LISTENING" and not run.timed_out),
+        ("call back to LISTENING", run.ended_cleanly()),
     ]
 
 
-def interrupted(run: Run) -> list[tuple[str, bool]]:
-    states, assistant, user = run.states(), run.assistant(), run.user()
-    second = user[1]["text"].lower() if len(user) > 1 else ""
+def interrupted(*words: str) -> Callable[[Run], list[Check]]:
+    def check(run: Run) -> list[Check]:
+        states, assistant, user = run.states(), run.assistant(), run.user()
+        second = user[1]["text"].lower() if len(user) > 1 else ""
+        return [
+            ("DUCKED then INTERRUPTED", "DUCKED" in states and "INTERRUPTED" in states
+             and states.index("DUCKED") < states.index("INTERRUPTED")),
+            ("first answer cut and recorded as interrupted", bool(assistant) and assistant[0]["status"] == "interrupted"),
+            ("playback task cancelled", any(r.get("task") == "speak" for r in run.events("task_cancelled"))),
+            ("exactly one new turn (2 turns, 2 utterance_ends)", run.coord.turn_id == 2 and run.coord.utterance_ends == 2),
+            (f"whole phrase reached STT ({' ... '.join(repr(w) for w in words)})", all(w in second for w in words)),
+            ("second answer played, back to LISTENING", len(assistant) == 2 and assistant[1]["status"] == "played"
+             and run.ended_cleanly()),
+        ]
+    return check
+
+
+def false_start(run: Run) -> list[Check]:
+    states = run.states()
+    resumed = any(a == "DUCKED" and b == "SPEAKING" for a, b in zip(states, states[1:]))
+    rejected_once = resumed and len(run.events("barge_in_rejected")) == 1
+    return [("'umm' ducked, was rejected, playback resumed", rejected_once)] + interrupted("other order")(run)
+
+
+def overlap(run: Run) -> list[Check]:
+    user = run.user()
+    onsets = [r for r in run.events("vad") if r["kind"] == "onset"]
     return [
-        ("DUCKED then INTERRUPTED", "DUCKED" in states and "INTERRUPTED" in states
-         and states.index("DUCKED") < states.index("INTERRUPTED")),
-        ("first answer cut and recorded as interrupted", bool(assistant) and assistant[0]["status"] == "interrupted"),
-        ("playback task cancelled", any(r.get("task") == "speak" for r in run.events("task_cancelled"))),
-        ("exactly one new turn (2 turns, 2 utterance_ends)", run.coord.turn_id == 2 and run.coord.utterance_ends == 2),
-        ("whole phrase reached STT ('wait' ... 'wrong order')", "wait" in second and "wrong order" in second),
-        ("second answer played, back to LISTENING", len(assistant) == 2 and assistant[1]["status"] == "played"
-         and run.coord.state.value == "LISTENING" and not run.timed_out),
+        ("every transcript answered once, call back to LISTENING",
+         len(run.events("turn_end")) == len(user) and run.ended_cleanly()),
+        (f"barge-in: {'yes' if run.events('barge_in') else 'no'}; onsets: {[r['t_ms'] for r in onsets]} ms", None),
+        (f"STT heard: {[u['text'] for u in user[1:]]}", None),
+    ]
+
+
+def hinglish_pause(run: Run) -> list[Check]:
+    user = run.user()
+    text = user[0]["text"] if user else ""
+    holds = run.events("endpoint_hold")
+    held = holds[0]["text"] if holds else ""
+    # Not checked for 'kab aayega': Whisper is forced to English and may translate the second
+    # part ("when will it come?"). One turn that carries the order ID and more than the held
+    # part is what matters.
+    return [
+        ("held at the mid-thought pause", bool(holds)),
+        (f"why: {[h['why'] for h in holds]}; held text: {[h['text'] for h in holds]}", None),
+        ("both parts answered as one turn (one transcript, has '1004', longer than the held part)",
+         len(user) == 1 and "1004" in text and len(text) > len(held)),
+        (f"answered transcript: {text!r}", None),
+        ("pipeline ran once, nothing cancelled", len(run.events("turn_end")) == 1
+         and not any(r.get("task") == "respond" for r in run.events("task_cancelled"))),
+        ("answer played, back to LISTENING", bool(run.assistant()) and run.assistant()[-1]["status"] == "played"
+         and run.ended_cleanly()),
     ]
 
 
@@ -123,7 +173,19 @@ SCENARIOS = [
              "q01_status_1004", (Inject("n02_cough", 2.0), Inject("n01_knock", 4.5)), uninterrupted),
     Scenario("s3_interrupt", "3", "real interruption: 'wait, wrong order'",
              "DUCKED -> INTERRUPTED -> playback cancelled -> whole phrase to STT -> exactly one new turn",
-             "q01_status_1004", (Inject("i01_wait_wrong_order", 2.0),), interrupted),
+             "q01_status_1004", (Inject("i01_wait_wrong_order", 2.0),), interrupted("wait", "wrong order")),
+    Scenario("s4a_false_start", "4a", "false start then real interruption: 'umm' ... 'no, the other order'",
+             "'umm' ducks but stops before commit -> resume; the real phrase commits -> exactly one new turn",
+             "q01_status_1004", (Inject("fs01_false_start", 1.5),), false_start),
+    Scenario("s4b_overlap", "4b", "my voice over TV speech",
+             "documented, not asserted: whatever the VAD and STT make of two voices at once",
+             "q01_status_1004", (Inject("ov01_overlap", 2.0),), overlap),
+    Scenario("s4c_hinglish_pause", "4c", "Hinglish connector at a pause: 'mera order DH-1004... matlab' [1.1 s] 'kab aayega'",
+             "transcript ends on a connector -> hold -> caller goes on -> one turn with both parts",
+             "h02_hinglish_pause", (), hinglish_pause),
+    Scenario("s4d_tv_only", "4d", "TV speech only, no caller voice (red team #9)",
+             "should not interrupt; expected to fail: the VAD can't tell the caller from the TV",
+             "q01_status_1004", (Inject("bg01_tv_only", 1.0),), uninterrupted, known_failure="red team #9"),
 ]
 
 
@@ -208,6 +270,12 @@ def describe(r: dict[str, Any]) -> str | None:
         return "audio   first chunk out" + (f", {ms} ms after end of caller speech" if ms is not None else "")
     if e == "barge_in":
         return f"BARGE-IN  played before the cut: \"{r['played']}\""
+    if e == "endpoint_hold":
+        return f"HOLD    transcript ends mid-thought ({r['why']}): listening {r['hold_s']} s more"
+    if e == "endpoint_hold_expired":
+        return "hold    expired, answering what we have"
+    if e == "task_failed":
+        return f"TASK FAILED  {r['task']} of turn {r['turn_id']}: {r['error']} -> recovering"
     if e == "barge_in_rejected":
         return f"barge-in rejected ({r['reason']}): resume playback"
     if e == "task_cancelled":
@@ -255,6 +323,8 @@ class Deps:
     player: Any
     caller: str
     out_dir: Path
+    hold: bool = True
+    suffix: str = ""      # added to output file names, e.g. _no_hold
 
 
 async def run_scenario(sc: Scenario, deps: Deps) -> bool:
@@ -268,17 +338,18 @@ async def run_scenario(sc: Scenario, deps: Deps) -> bool:
     out(f"expected: {sc.expected}")
     out(f"caller audio: '{sc.opening}' at {OPENING_AT_S} s, then "
         + (", ".join(f"'{i.clip}' {i.offset_s} s after the answer starts" for i in sc.injects) or "room tone only"))
-    out(f"output: {deps.player.name}\n")
+    out(f"output: {deps.player.name}; end-of-turn hold: {'on' if deps.hold else 'OFF'}\n")
 
     session = Session(session_id=f"{sc.key}-{uuid.uuid4().hex[:6]}", caller=deps.caller)
     deps.vad.reset()
     coord = Coordinator(vad_prob=deps.vad.prob, transcribe=deps.stt.transcribe,
                         respond=lambda text: deps.pipeline.handle_turn(text, session),
-                        speak=deps.tts.speak, player=deps.player, record_played=session_recorder(session))
+                        speak=deps.tts.speak, player=deps.player, record_played=session_recorder(session),
+                        mid_thought=ends_mid_thought if deps.hold else None)
     deps.out_dir.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("dhun")
     t0 = time.perf_counter()
-    handler = ScenarioLog(deps.out_dir / f"{sc.key}.jsonl", t0, out)
+    handler = ScenarioLog(deps.out_dir / f"{sc.key}{deps.suffix}.jsonl", t0, out)
     logger.addHandler(handler)
     run = Run(coord, handler.records)
 
@@ -310,7 +381,10 @@ async def run_scenario(sc: Scenario, deps: Deps) -> bool:
                 idle_since = None
             if loop.time() - start > TIMEOUT_S:
                 run.timed_out = True
-                out(f"TIMEOUT after {TIMEOUT_S} s in state {coord.state.value}")
+                out(f"TIMEOUT after {TIMEOUT_S} s in state {coord.state.value}; tasks still running:")
+                for task in asyncio.all_tasks():
+                    frames = " <- ".join(f"{f.f_code.co_name}:{f.f_lineno}" for f in task.get_stack())
+                    out(f"  {task.get_name()}: {frames}")
                 break
     finally:
         coord.post(Hangup())
@@ -329,11 +403,16 @@ async def run_scenario(sc: Scenario, deps: Deps) -> bool:
     results = sc.check(run)
     out("\nchecks:")
     for name, ok in results:
-        out(f"  {'PASS' if ok else 'FAIL'}  {name}")
-    passed = all(ok for _, ok in results)
-    out(f"\nSCENARIO {sc.number}: {'PASS' if passed else 'FAIL'}\n")
-    (deps.out_dir / f"{sc.key}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        out(f"  {'INFO' if ok is None else 'PASS' if ok else 'FAIL'}  {name}")
+    passed = all(ok is not False for _, ok in results)
+    out(f"\nSCENARIO {sc.number}: {verdict(sc, passed)}\n")
+    (deps.out_dir / f"{sc.key}{deps.suffix}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return passed
+
+
+def verdict(sc: Scenario, passed: bool) -> str:
+    result = "PASS" if passed else "FAIL"
+    return f"{result} (known failure, {sc.known_failure})" if sc.known_failure else result
 
 
 async def main_async(args: argparse.Namespace) -> int:
@@ -346,7 +425,8 @@ async def main_async(args: argparse.Namespace) -> int:
     print("Loading pipeline, VAD, STT and TTS...", file=sys.stderr)
     player = PacedPlayer() if args.no_audio else DevicePlayer()
     deps = Deps(pipeline=build_pipeline(), stt=SpeechToText(), tts=TextToSpeech(), vad=SileroVAD(),
-                player=player, caller=args.caller, out_dir=Path(args.out))
+                player=player, caller=args.caller, out_dir=Path(args.out),
+                hold=not args.no_hold, suffix="_no_hold" if args.no_hold else "")
     chosen = [s for s in SCENARIOS if not args.only or s.number in args.only]
     results = []
     try:
@@ -356,14 +436,16 @@ async def main_async(args: argparse.Namespace) -> int:
         player.close()
     print("summary:")
     for sc, ok in results:
-        print(f"  scenario {sc.number} ({sc.name}): {'PASS' if ok else 'FAIL'}")
-    return 0 if all(ok for _, ok in results) else 1
+        print(f"  scenario {sc.number} ({sc.name}): {verdict(sc, ok)}")
+    return 0 if all(ok or sc.known_failure for sc, ok in results) else 1
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the voice scenarios on recorded audio")
     parser.add_argument("--only", action="append", help="scenario number to run (repeatable)")
     parser.add_argument("--no-audio", action="store_true", help="don't play through the speakers (same timing)")
+    parser.add_argument("--no-hold", action="store_true",
+                        help="switch off the end-of-turn hold, for comparison (output files get a _no_hold suffix)")
     parser.add_argument("--caller", default=CALLER_A)
     parser.add_argument("--out", default=str(OUT_DIR))
     args = parser.parse_args()

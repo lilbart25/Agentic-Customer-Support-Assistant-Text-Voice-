@@ -176,3 +176,12 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 
 ## evals/tts_probe.py
 - Times edge-tts to first chunk over N sentences (no timeout) → `evals/results/tts_first_chunk.csv` and `_summary.csv`. The data behind the TTS first-chunk timeout.
+
+## src/voice/endpointing.py
+- `ends_mid_thought(text)` → why the transcript looks unfinished (`"connector:matlab"`, `"filler:umm"`, `"trailing:,"`) or None. Per-language connector lists; 5+ letter connectors match at edit distance 1 (Whisper spells "matlab" as "maklab").
+- Used by the coordinator: unfinished → hold 1.5 s in LISTENING; caller goes on → both parts transcribed together; silence → answer the held text.
+- Breaks: a complete sentence that ends in a connector waits 1.5 s; a mid-thought pause with no connector ("mera order DH-1004" [pause] "kab aayega") is not held.
+
+## src/voice/coordinator.py — failure handling (added)
+- Every task has a done-callback (`TaskEnded` if it raised or was cancelled by someone else) and a watchdog runs on each mic frame: STT 10 s, pipeline 15 s, playback 8 s without progress. Recovery always ends in audio: "didn't catch that", the handoff line, or the pre-recorded apology clip.
+- Breaks if frames stop arriving (the watchdog ticks on frames) — in a call they always do.

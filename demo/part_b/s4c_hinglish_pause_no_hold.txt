@@ -1,0 +1,60 @@
+=== SCENARIO 4c: Hinglish connector at a pause: 'mera order DH-1004... matlab' [1.1 s] 'kab aayega' ===
+expected: transcript ends on a connector -> hold -> caller goes on -> one turn with both parts
+caller audio: 'h02_hinglish_pause' at 0.5 s, then room tone only
+output: paced (no device); end-of-turn hold: OFF
+
+[  0.521s] caller  clip 'h02_hinglish_pause' starts (7.88 s)
+[  1.647s] vad     onset at 1632 ms of caller audio
+[  1.647s] turn 1 starts (speech)
+[  1.648s] state   LISTENING -> USER_SPEAKING  (speech)
+[  2.201s] vad     commit at 2176 ms of caller audio
+[  5.128s] vad     pause at 5120 ms of caller audio
+[  5.128s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  5.430s] vad     end at 5408 ms of caller audio
+[  5.431s] utterance_end turn 1: 4.35 s of audio to STT
+[  5.431s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  5.971s] stt     whisper-large-v3-turbo 537.6 ms
+[  5.971s] caller  said: "Mera order DH-1004, Matlab?"
+[  5.971s] state   TRANSCRIBING -> THINKING  (transcript)
+[  6.202s] vad     onset at 6176 ms of caller audio
+[  6.203s] cancel  respond task of turn 1
+[  6.203s] turn 2 starts (caller_continued)
+[  6.203s] state   THINKING -> USER_SPEAKING  (caller_continued)
+[  6.744s] vad     commit at 6720 ms of caller audio
+[  7.232s] vad     pause at 7232 ms of caller audio
+[  7.232s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  7.545s] vad     end at 7520 ms of caller audio
+[  7.546s] utterance_end turn 2: 6.27 s of audio to STT
+[  7.546s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  7.836s] stt     whisper-large-v3-turbo 288.6 ms
+[  7.837s] caller  said: "Mera order DH-1004, when will it come?"
+[  7.837s] state   TRANSCRIBING -> THINKING  (transcript)
+[  8.280s] guard   allow
+[  8.281s] router  order_status (confidence 0.99, cached)
+[  9.792s] output  guard rewrote the reply
+[  9.793s] reply   "No confirmed delivery date for DH-1004 yet."
+[ 10.769s] tts     edge-tts first chunk 973.4 ms
+[ 10.769s] audio   first chunk out, 3841.8 ms after end of caller speech
+[ 10.769s] state   THINKING -> SPEAKING  (first_audio)
+[ 16.562s] played  [played] "No confirmed delivery date for DH-1004 yet."
+[ 16.562s] state   SPEAKING -> LISTENING  (playback_done)
+
+transcript (what the caller said, what was actually played):
+  turn 1 caller   : Mera order DH-1004, Matlab?
+  turn 2 caller   : Mera order DH-1004, when will it come?
+  turn 2 assistant [played]: No confirmed delivery date for DH-1004 yet.
+
+latency (ms after the end of caller speech):
+  turn 1: {'speech_end': 0.0, 'endpoint': 621.5, 'stt_done': 1161.4}
+  turn 2: {'speech_end': 0.0, 'endpoint': 618.4, 'stt_done': 909.4, 'reply_ready': 2867.9, 'audio_out': 3841.8}
+
+checks:
+  FAIL  held at the mid-thought pause
+  INFO  why: []; held text: []
+  FAIL  both parts answered as one turn (one transcript, has '1004', longer than the held part)
+  INFO  answered transcript: 'Mera order DH-1004, Matlab?'
+  FAIL  pipeline ran once, nothing cancelled
+  PASS  answer played, back to LISTENING
+
+SCENARIO 4c: FAIL
+

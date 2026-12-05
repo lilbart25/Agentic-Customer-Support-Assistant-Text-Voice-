@@ -1,0 +1,81 @@
+=== SCENARIO 4a: false start then real interruption: 'umm' ... 'no, the other order' ===
+expected: 'umm' ducks but stops before commit -> resume; the real phrase commits -> exactly one new turn
+caller audio: 'q01_status_1004' at 0.5 s, then 'fs01_false_start' 1.5 s after the answer starts
+output: paced (no device); end-of-turn hold: on
+
+[  0.500s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.939s] vad     onset at 1952 ms of caller audio
+[  1.940s] turn 1 starts (speech)
+[  1.940s] state   LISTENING -> USER_SPEAKING  (speech)
+[  2.699s] vad     commit at 2688 ms of caller audio
+[  6.096s] vad     pause at 6080 ms of caller audio
+[  6.096s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.371s] vad     end at 6368 ms of caller audio
+[  6.372s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.372s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.659s] stt     whisper-large-v3-turbo 285.4 ms
+[  6.659s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.660s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.048s] guard   allow
+[  7.048s] router  order_status (confidence 0.99, cached)
+[  8.533s] output  guard passed the reply
+[  8.534s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.119s] tts     edge-tts first chunk 582.5 ms
+[  9.120s] audio   first chunk out, 3360.4 ms after end of caller speech
+[  9.121s] state   THINKING -> SPEAKING  (first_audio)
+[ 10.675s] caller  clip 'fs01_false_start' starts (5.58 s)
+[ 11.340s] vad     onset at 11328 ms of caller audio
+[ 11.341s] state   SPEAKING -> DUCKED  (onset)
+[ 12.103s] vad     pause at 12096 ms of caller audio
+[ 12.104s] barge-in rejected (paused_before_commit): resume playback
+[ 12.105s] state   DUCKED -> SPEAKING  (blip)
+[ 12.399s] vad     end at 12384 ms of caller audio
+[ 14.227s] vad     onset at 14208 ms of caller audio
+[ 14.228s] state   SPEAKING -> DUCKED  (onset)
+[ 14.764s] vad     commit at 14752 ms of caller audio
+[ 14.764s] BARGE-IN  played before the cut: "[interrupted during: 'Your order DH-1004 is currently in transit.']"
+[ 14.764s] played  [interrupted] "[interrupted during: 'Your order DH-1004 is currently in transit.']"
+[ 14.765s] state   DUCKED -> INTERRUPTED  (commit)
+[ 14.765s] cancel  speak task of turn 1
+[ 14.765s] turn 2 starts (barge_in)
+[ 14.765s] state   INTERRUPTED -> USER_SPEAKING  (barge_in)
+[ 15.319s] vad     pause at 15296 ms of caller audio
+[ 15.319s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 15.597s] vad     end at 15584 ms of caller audio
+[ 15.598s] utterance_end turn 2: 1.95 s of audio to STT
+[ 15.598s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 15.841s] stt     whisper-large-v3-turbo 241.9 ms
+[ 15.841s] caller  said: "No the other order."
+[ 15.841s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 16.304s] guard   allow
+[ 16.305s] router  order_status (confidence 0.85, cached)
+[ 17.446s] output  guard passed the reply
+[ 17.446s] reply   "Could you please share the order ID (format DH-1234) for the order you’d like to check?"
+[ 19.466s] tts_fail  {"turn_id": 2, "provider": "edge-tts", "attempt": 1, "error": "timeout", "detail": "", "ms": 2018.4}
+[ 19.946s] tts     pyttsx3 first chunk 479.4 ms
+[ 19.947s] audio   first chunk out, 4968.6 ms after end of caller speech
+[ 19.947s] state   THINKING -> SPEAKING  (first_audio)
+[ 26.195s] played  [played] "Could you please share the order ID (format DH-1234) for the order you’d like to check?"
+[ 26.195s] state   SPEAKING -> LISTENING  (playback_done)
+
+transcript (what the caller said, what was actually played):
+  turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
+  turn 1 assistant [interrupted]: [interrupted during: 'Your order DH-1004 is currently in transit.']
+  turn 2 caller   : No the other order.
+  turn 2 assistant [played]: Could you please share the order ID (format DH-1234) for the order you’d like to check?
+
+latency (ms after the end of caller speech):
+  turn 1: {'speech_end': 0.0, 'endpoint': 612.9, 'stt_done': 900.2, 'reply_ready': 2776.7, 'audio_out': 3360.4}
+  turn 2: {'speech_end': 0.0, 'endpoint': 619.4, 'stt_done': 862.6, 'reply_ready': 2469.7, 'audio_out': 4968.6}
+
+checks:
+  PASS  'umm' ducked, was rejected, playback resumed
+  PASS  DUCKED then INTERRUPTED
+  PASS  first answer cut and recorded as interrupted
+  PASS  playback task cancelled
+  PASS  exactly one new turn (2 turns, 2 utterance_ends)
+  PASS  whole phrase reached STT ('other order')
+  PASS  second answer played, back to LISTENING
+
+SCENARIO 4a: PASS
+

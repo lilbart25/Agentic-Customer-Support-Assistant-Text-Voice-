@@ -1,38 +1,38 @@
 === SCENARIO 1: silence through full playback ===
 expected: SPEAKING -> LISTENING, no barge-in
 caller audio: 'q01_status_1004' at 0.5 s, then room tone only
-output: paced (no device)
+output: paced (no device); end-of-turn hold: on
 
-[  0.537s] caller  clip 'q01_status_1004' starts (7.15 s)
-[  1.940s] vad     onset at 1952 ms of caller audio
-[  1.940s] turn 1 starts (speech)
-[  1.941s] state   LISTENING -> USER_SPEAKING  (onset)
-[  2.709s] vad     commit at 2688 ms of caller audio
-[  6.084s] vad     pause at 6080 ms of caller audio
-[  6.084s] state   USER_SPEAKING -> ENDPOINTING  (pause)
-[  6.380s] vad     end at 6368 ms of caller audio
-[  6.381s] utterance_end turn 1: 4.99 s of audio to STT
-[  6.382s] state   ENDPOINTING -> TRANSCRIBING  (end)
-[  6.921s] stt     whisper-large-v3-turbo 537.7 ms
-[  6.922s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
-[  6.922s] state   TRANSCRIBING -> THINKING  (transcript)
-[  7.400s] guard   allow
-[  7.401s] router  order_status (confidence 0.99, cached)
-[  8.875s] output  guard passed the reply
-[  8.875s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
-[  9.787s] tts     edge-tts first chunk 910.1 ms
-[  9.788s] audio   first chunk out, 4020.2 ms after end of caller speech
-[  9.788s] state   THINKING -> SPEAKING  (first_audio)
-[ 16.308s] tts     edge-tts first chunk 593.6 ms
-[ 20.992s] played  [played] "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
-[ 20.992s] state   SPEAKING -> LISTENING  (playback_done)
+[  0.534s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.968s] vad     onset at 1952 ms of caller audio
+[  1.969s] turn 1 starts (speech)
+[  1.969s] state   LISTENING -> USER_SPEAKING  (speech)
+[  2.704s] vad     commit at 2688 ms of caller audio
+[  6.107s] vad     pause at 6080 ms of caller audio
+[  6.107s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.382s] vad     end at 6368 ms of caller audio
+[  6.383s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.383s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  7.078s] stt     whisper-large-v3-turbo 692.2 ms
+[  7.078s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  7.078s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.424s] guard   allow
+[  7.425s] router  order_status (confidence 0.99, cached)
+[  9.023s] output  guard passed the reply
+[  9.023s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[ 10.130s] tts     edge-tts first chunk 1102.8 ms
+[ 10.130s] audio   first chunk out, 4356.3 ms after end of caller speech
+[ 10.131s] state   THINKING -> SPEAKING  (first_audio)
+[ 16.665s] tts     edge-tts first chunk 674.5 ms
+[ 21.287s] played  [played] "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[ 21.287s] state   SPEAKING -> LISTENING  (playback_done)
 
 transcript (what the caller said, what was actually played):
   turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
   turn 1 assistant [played]: Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.
 
 latency (ms after the end of caller speech):
-  turn 1: {'speech_end': 0.0, 'endpoint': 614.2, 'stt_done': 1154.3, 'reply_ready': 3109.7, 'audio_out': 4020.2}
+  turn 1: {'speech_end': 0.0, 'endpoint': 609.1, 'stt_done': 1304.1, 'reply_ready': 3252.8, 'audio_out': 4356.3}
 
 checks:
   PASS  no barge-in: never DUCKED, no barge_in event

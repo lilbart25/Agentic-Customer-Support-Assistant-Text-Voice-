@@ -215,7 +215,7 @@ type none, backed by the regex safety net (which still checks any date, weekday 
 in that sentence). Must be re-run against the planted set, since "no fixed date, but it'll
 come Tuesday" is exactly the kind of sentence that rule could let through.
 
-## 9. Background TV speech triggers barge-in (observed, VAD probe)
+## 9. Background TV speech triggers barge-in (observed, VAD probe and scenario 4d)
 
 **Where:** `src/voice/vad.py`. **Input:** `audio/clips/bg01_tv_only.wav`, a TV playing in
 the room, no caller speech, only ~3 dB above room tone.
@@ -223,6 +223,14 @@ the room, no caller speech, only ~3 dB above room tone.
 **Result** (`evals/results/vad_probe.csv`): Silero scores it as speech from 2.9 s to 10.9 s
 at probability 1.0; one utterance, committed. During playback this would interrupt the
 assistant and send the TV audio to STT as the caller's turn.
+
+Confirmed in a full call (`demo/part_b/s4d_tv_only.txt`): with only the TV clip streamed in
+during the answer, playback was ducked, then interrupted; STT transcribed the TV ("The other
+level against you, this community, is that we do not shy away from the big topics…"), the
+router called it out_of_scope and the assistant replied with its redirect. The caller lost
+the rest of the answer to a TV. With my own voice over the TV (`s4b_overlap.txt`), my voice
+won: STT heard only "Wait, Wrong Order." That is one recording with the TV quieter than me,
+not evidence that overlap is handled.
 
 **Why:** a VAD answers "is someone speaking?", not "is the caller speaking?". It is
 designed to be level-independent, which is also why quiet TV counts.
@@ -249,3 +257,24 @@ separates them.
 
 **Fix to try:** in the ducked state, transcribe the first ~500 ms and commit on command words
 ("stop", "wait", "no", "ruko"), resume on fillers ("umm", "hmm", "matlab").
+
+## 11. One unexplained playback stall (observed once, now bounded)
+
+**Where:** `src/voice/coordinator.py` playback task, TTS chain in `src/voice/tts.py`.
+
+**What happened:** scenario 4a, its first run (2026-12-05, between the 15:01 and 15:44 DECISIONS entries): edge-tts timed out on the second answer
+(normal, logged), and then nothing: no pyttsx3 success or failure, although that step has a
+4 s timeout. The call sat in THINKING until the runner's 90 s limit.
+
+**What I tried:** a real-path edge-tts timeout (slow stream, ffmpeg running), the same reply
+text through pyttsx3 20 times, an injected timeout, and the whole scenario again (edge-tts
+timed out at the same point and fell back normally, 449 ms). Not reproduced.
+
+**Status:** root cause unknown. Two things now make sure it can't hang a call: a done-callback
+on every coordinator task (a task that dies without reporting is recovered), and a watchdog
+on every frame (STT 10 s, pipeline 15 s, playback 8 s without progress → recover, ending in
+audio). If it happens again the runner prints every task's stack at the timeout, and the
+watchdog logs `watchdog` + `task_failed` instead of silence.
+
+**Why not fixed at the root:** can't fix what I can't reproduce; the watchdog covers the
+symptom for every stage, not just this one.

@@ -482,3 +482,37 @@ distribution over 10+ turns.
   the network at the time. Timeout stays 2 s for now; the latency run decides.
 - Device output buffer measured at 91 ms: after a barge-in commit, up to ~140 ms of the
   answer can still be heard (one 50 ms piece + the buffer).
+
+## 2026-12-05 15:44 — Lexical end-of-turn hold, scenarios 4a–4d, watchdog
+
+- End of turn: at the VAD endpoint we transcribe; if the transcript ends on a connector
+  (en: and, but, so, because, or; hi: aur, matlab, toh, lekin, kyunki), a filler (umm, uh,
+  hmm) or a comma/ellipsis/dash, hold in LISTENING for 1.5 s. If the caller goes on, the
+  held audio goes in front of the new utterance and both are transcribed together (same
+  mechanism as a superseded turn), rather than appending two transcripts: Whisper gets the
+  whole sentence once. Fillers added beyond §7.4's list because design note B argues they
+  mean "still talking".
+- Connectors of 5+ letters also match at edit distance 1, because forced-English Whisper
+  writes "maklab" for "matlab"; short ones ("so", "or") match only exactly.
+- 4c result: held on "Mera order DH-1004, Matlab?", caller went on, one turn answered:
+  "Mera order DH-1004, when will it come?". Whisper translated "kab aayega" to English, so
+  I changed the 4c check from "contains 'kab'" to "one transcript, has '1004', longer than
+  the held part" after seeing this run. Changed after the fact, so saying so here.
+- Before/after (`s4c_hinglish_pause_no_hold.txt`): without the hold the pipeline started on
+  "Mera order DH-1004, Matlab?" and was cancelled 232 ms later when the caller went on; the
+  superseded-turn path still produced one answer to the whole sentence. So on this clip the
+  hold's gain is not starting an LLM call on half a sentence. It matters more for pauses
+  longer than STT + pipeline (~2.5–3 s), where without it the assistant would start
+  answering half a sentence. Cost: 1.5 s added when a turn really ends on "and"/"so".
+- 4a (false start) passes: the "umm" ducked, paused before commit, playback resumed; "No
+  the other order" committed, one new turn. 4b (my voice over TV) passed on this
+  recording; 4d (TV only) added to show red team #9 in a real call: it interrupts.
+- Found: in the first 4a run the call sat in THINKING for 70 s after an edge-tts timeout
+  (red team #11, not reproduced since). The coordinator trusted every task to report back.
+  Added: a done-callback on every task (died without reporting → recover) and a watchdog
+  checked on every mic frame (STT 10 s, pipeline 15 s, playback 8 s without progress →
+  "didn't catch that" / handoff line / apology clip). The pipeline limit also caps the LLM
+  client's own worst case (4 attempts × 8 s per call, 4 calls per turn), which is far too
+  long for a phone line.
+- offline_tts read its stdin with the console code page; now decodes UTF-8 (curly quotes in
+  replies).
