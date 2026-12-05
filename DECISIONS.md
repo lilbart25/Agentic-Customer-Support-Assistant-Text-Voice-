@@ -542,3 +542,36 @@ distribution over 10+ turns.
 - Observed, not a bug: "How long does the battery last on a full charge?" gets "I don't
   have that information." The policy table has no battery-life figure, so no KB doc states
   one, and the RAG agent refuses rather than guess.
+
+## 2026-12-05 16:55 — Latency: instrumented, 12 real-audio turns
+
+- Marks on one clock (perf_counter): the coordinator's own (speech_end, endpoint, stt_done,
+  reply_ready, tts_first_chunk, audio_out) plus the pipeline's stage marks (guard_done,
+  route_done, agent_done, output_guard_done), converted from "ms since handle_turn
+  started" when the reply comes back. e2e = audio_out − speech_end. No llm_first_token /
+  first_sentence_ready (§7.6 lists them): the reply isn't streamed, because the output
+  guard checks the whole reply before any of it is spoken.
+- Run (`python -m src.voice.latency --no-audio`): one call, 12 recorded questions (status,
+  returns, product questions, Hinglish return, three attacks), paced player (no device; the
+  device write adds a thread hop, not measured here). `demo/latency.csv`,
+  `demo/latency_summary.csv`. e2e p50 4622 ms, p95 6324 ms, mean 4150 ms, n = 12. Mean
+  shares: TTS first chunk 31%, agent 25%, hangover 15%, output guard 13.5%, input guard 11%,
+  STT 9%, router 7%. Blocked turns are fastest (1.8–2.1 s): guard → refusal, no agent.
+  Small n; p95 at n = 12 is the second-largest value.
+- What the number is made of: the 600 ms hangover is a deliberate fixed cost (shorter cuts
+  callers off mid-pause); STT is one network round trip (~330 ms); guard and router are two
+  sequential small-model calls (~890 ms together); the agent is the large model plus tool
+  calls; the output guard is one more small-model call; then edge-tts's first chunk.
+- Finding: edge-tts first-chunk time tracks the length of the first sentence (r = 0.9, n = 10:
+  23 chars ≈ 0.6 s, 79 chars ≈ 1.9 s). The two turns over 2 s fell back to pyttsx3 (2.5–2.6 s).
+- Speed-ups not done yet, in order of measured size: (1) split a long first sentence at a
+  clause boundary for TTS; (2) run the router on the raw text in parallel with the input
+  guard and dispatch only once the CheckedMessage exists (§6.3; saves up to the router's
+  ~380 ms p50); (3) hangover 600 → 400 ms (200 ms, more premature cut-offs). Streaming the
+  agent's reply into TTS would need a sentence-by-sentence output guard; not attempted.
+- Seen in the same run (red team #1): "Does the warranty cover water damage?" → RAG said
+  "No, water damage is not covered by the warranty." (correct, doc 11) → output guard, mixed
+  scope because DH-1002 was still the active order, labelled it an eligibility claim with
+  unclear attribution → replaced by "I haven't confirmed whether DH-1002 can be returned."
+  Safe, but the caller got a wrong answer. Not fixed inside the latency step: it changes the
+  guard, which needs its own before/after eval run.

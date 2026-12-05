@@ -48,6 +48,15 @@ active. The deterministic rules shrink the cases that reach the LLM but cannot r
 rewrite). That removes the judgement at the cost of more rewrites of correct general
 answers.
 
+**Seen in a voice call** (`demo/part_b/latency_call.txt`, turn 7, 2026-12-05): earlier
+turns had made DH-1002 the active order. "Does the warranty cover water damage?" → RAG
+answered "No, water damage is not covered by the warranty." (right, from doc 11). The
+output guard judged the turn mixed, its labeller called that sentence an eligibility claim
+with unclear attribution, and the rewrite produced "I haven't confirmed whether DH-1002 can
+be returned." Nothing false was promised, but the answer is wrong for the question. A
+sentence that names no order and is supported by a passage retrieved this turn should stay
+general; that is the fix to try, with the output-guard set rerun before and after.
+
 ## 2. CheckedMessage "cannot be forged" is enforced by tests, not by Python (confirmed limit)
 
 **Where:** `src/guards/input_guard.py`.

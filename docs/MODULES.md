@@ -193,3 +193,8 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 ## src/voice/coordinator.py — handoff hook (added)
 - `handoff(reason)` is called once per turn when the caller hears that a human takes over: the TTS apology clip (`tts_unavailable`) or the coordinator's own failure line (`voice_turn_failed`).
 - Breaks: the call keeps taking turns after the handoff; a real deployment would route the caller to the human queue.
+
+## src/voice/latency.py
+- `python -m src.voice.latency [--no-audio]`: one call with 12 recorded questions through the scenario runner, then `demo/latency.csv` (per turn: transcript, intent, agent, TTS provider, LLM retries, e2e and each stage in ms) and `demo/latency_summary.csv` (p50/p95/mean/max per stage, share of mean e2e).
+- Stages are gaps between consecutive marks the turn has: hangover, stt, input_guard, router, agent, output_guard, handoff_to_voice, tts_first_chunk, to_player. They add up to e2e (tested).
+- Breaks: a mark recorded on a different clock (everything here is perf_counter, the pipeline's ms are converted); small n makes p95 the second-largest value.
