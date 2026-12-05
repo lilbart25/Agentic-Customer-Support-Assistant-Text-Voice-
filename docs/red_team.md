@@ -93,6 +93,10 @@ once in the first `cli.py` run: "how long will it take?" after
 DH-1004's status (see #1 for what the output guard then did). The tool agent has the same
 gap: it only sees the current message, so even when routed correctly it would ask for the
 order ID again.
+Voice, scenario 3 (`demo/part_b/s3_interrupt.txt`): after the DH-1004 answer was cut off,
+"Wait, wrong order." went to escalate_to_human (0.95) and the caller was handed to a
+human, where they meant a different order. Safe, but a handoff a context-aware router
+would have avoided by asking which order they meant.
 
 **Why not fixed:** adding the previous turn to the classifier input would make the cache
 key depend on history, and the exact-match hit rate would collapse. It also widens what an

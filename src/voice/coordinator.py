@@ -205,6 +205,12 @@ class Coordinator:
         """One 512-sample frame from the microphone (or a scenario clip)."""
         self.post(AudioFrame(samples, time.perf_counter()))
 
+    @property
+    def idle(self) -> bool:
+        """Nothing in progress: listening, no speech being tracked, no task running."""
+        return (self.state == State.LISTENING and not self.tracker.in_utterance
+                and all(task.done() for task in self._tasks.values()))
+
     async def run(self) -> None:
         try:
             while True:
@@ -247,7 +253,7 @@ class Coordinator:
         self._cancel()  # every task of the previous turn
         self.turn_id += 1
         self._turn(self.turn_id)
-        log_event("turn_start", turn_id=self.turn_id, reason=reason)
+        log_event("call_turn", turn_id=self.turn_id, reason=reason)
 
     def _stale(self, event: Any) -> bool:
         if event.turn_id != self.turn_id:

@@ -457,3 +457,28 @@ distribution over 10+ turns.
 - Found by the tests: the stale-result log passed `event=` to `log_event`, whose first
   parameter is `event`; the TypeError killed the coordinator loop. Fixed, and the tests now
   fail if the loop ever dies.
+
+## 2026-12-05 15:01 — Scenario runner: simulated microphone over room tone
+
+- The scenarios stream the recorded WAVs into the coordinator one 32 ms frame every 32 ms
+  (each frame fed when it would be complete on a real mic), over my looped room-tone
+  recording. VAD, endpointing and barge-in see real speech at real pace; the timing of
+  every event is real. What's missing: the assistant's voice coming back through the mic
+  (no echo path), which is red-team material, not something a WAV can show.
+- A clip replaces the room tone while it plays rather than being added to it: each clip
+  already contains my room's noise, and summing would double it. `--mix` sums a second
+  clip on purpose (for the overlap case).
+- Each scenario is a whole call: a recorded question goes through STT, the real Groq
+  pipeline and TTS, and the interrupting clip starts at an offset after the first audio of
+  the answer. More Groq calls than playing a fixed greeting, but the barge-in happens on a
+  real answer and every run also produces latency marks.
+- The runner checks its own expectations (states, events, turn counts, transcript) and
+  prints PASS/FAIL, so `demo/part_b/*.txt` is evidence, not just a log.
+- edge-tts first chunk: the first full run fell back to pyttsx3 on every sentence (2 s
+  timeouts, breaker opened). Suspected the VAD loop or the loaded pipeline slowing the
+  event loop; tested both separately: no effect (557–833 ms). A 20-sample probe right
+  after gave p50 570 ms, p95 1545 ms, max 2050 ms, 1/20 over 2 s
+  (`evals/results/tts_first_chunk*.csv`), and the rerun used edge-tts throughout. So it was
+  the network at the time. Timeout stays 2 s for now; the latency run decides.
+- Device output buffer measured at 91 ms: after a barge-in commit, up to ~140 ms of the
+  answer can still be heard (one 50 ms piece + the buffer).

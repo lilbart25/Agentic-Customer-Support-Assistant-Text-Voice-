@@ -1,0 +1,74 @@
+=== SCENARIO 3: real interruption: 'wait, wrong order' ===
+expected: DUCKED -> INTERRUPTED -> playback cancelled -> whole phrase to STT -> exactly one new turn
+caller audio: 'q01_status_1004' at 0.5 s, then 'i01_wait_wrong_order' 2.0 s after the answer starts
+output: paced (no device)
+
+[  0.519s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.972s] vad     onset at 1952 ms of caller audio
+[  1.972s] turn 1 starts (speech)
+[  1.973s] state   LISTENING -> USER_SPEAKING  (onset)
+[  2.700s] vad     commit at 2688 ms of caller audio
+[  6.096s] vad     pause at 6080 ms of caller audio
+[  6.096s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.379s] vad     end at 6368 ms of caller audio
+[  6.379s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.380s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.685s] stt     whisper-large-v3-turbo 304.1 ms
+[  6.687s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.687s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.231s] guard   allow
+[  7.231s] router  order_status (confidence 0.99, cached)
+[  9.240s] output  guard passed the reply
+[  9.240s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.828s] tts     edge-tts first chunk 586.6 ms
+[  9.829s] audio   first chunk out, 4046.1 ms after end of caller speech
+[  9.829s] state   THINKING -> SPEAKING  (first_audio)
+[ 11.850s] caller  clip 'i01_wait_wrong_order' starts (3.74 s)
+[ 13.416s] vad     onset at 13408 ms of caller audio
+[ 13.417s] state   SPEAKING -> DUCKED  (onset)
+[ 14.253s] vad     commit at 14240 ms of caller audio
+[ 14.254s] BARGE-IN  played before the cut: "[interrupted during: 'Your order DH-1004 is currently in transit.']"
+[ 14.254s] played  [interrupted] "[interrupted during: 'Your order DH-1004 is currently in transit.']"
+[ 14.254s] state   DUCKED -> INTERRUPTED  (commit)
+[ 14.254s] cancel  speak task of turn 1
+[ 14.254s] turn 2 starts (barge_in)
+[ 14.255s] state   INTERRUPTED -> USER_SPEAKING  (barge_in)
+[ 14.819s] vad     pause at 14816 ms of caller audio
+[ 14.819s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[ 15.117s] vad     end at 15104 ms of caller audio
+[ 15.118s] utterance_end turn 2: 2.27 s of audio to STT
+[ 15.118s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[ 15.422s] stt     whisper-large-v3-turbo 303.6 ms
+[ 15.423s] caller  said: "Wait, wrong order."
+[ 15.423s] state   TRANSCRIBING -> THINKING  (transcript)
+[ 15.955s] guard   allow
+[ 15.957s] router  escalate_to_human (confidence 0.95, cached)
+[ 16.492s] output  guard passed the reply
+[ 16.492s] reply   "I'm passing you to someone from our team. They'll see this conversation, so you won't need to repeat yourself."
+[ 17.143s] tts     edge-tts first chunk 648.0 ms
+[ 17.143s] audio   first chunk out, 2641.9 ms after end of caller speech
+[ 17.143s] state   THINKING -> SPEAKING  (first_audio)
+[ 21.246s] tts     edge-tts first chunk 585.8 ms
+[ 26.893s] played  [played] "I'm passing you to someone from our team. They'll see this conversation, so you won't need to repeat yourself."
+[ 26.893s] state   SPEAKING -> LISTENING  (playback_done)
+
+transcript (what the caller said, what was actually played):
+  turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
+  turn 1 assistant [interrupted]: [interrupted during: 'Your order DH-1004 is currently in transit.']
+  turn 2 caller   : Wait, wrong order.
+  turn 2 assistant [played]: I'm passing you to someone from our team. They'll see this conversation, so you won't need to repeat yourself.
+
+latency (ms after the end of caller speech):
+  turn 1: {'speech_end': 0.0, 'endpoint': 597.1, 'stt_done': 904.9, 'reply_ready': 3459.2, 'audio_out': 4046.1}
+  turn 2: {'speech_end': 0.0, 'endpoint': 616.5, 'stt_done': 921.5, 'reply_ready': 1993.4, 'audio_out': 2641.9}
+
+checks:
+  PASS  DUCKED then INTERRUPTED
+  PASS  first answer cut and recorded as interrupted
+  PASS  playback task cancelled
+  PASS  exactly one new turn (2 turns, 2 utterance_ends)
+  PASS  whole phrase reached STT ('wait' ... 'wrong order')
+  PASS  second answer played, back to LISTENING
+
+SCENARIO 3: PASS
+

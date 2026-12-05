@@ -1,0 +1,44 @@
+=== SCENARIO 1: silence through full playback ===
+expected: SPEAKING -> LISTENING, no barge-in
+caller audio: 'q01_status_1004' at 0.5 s, then room tone only
+output: paced (no device)
+
+[  0.537s] caller  clip 'q01_status_1004' starts (7.15 s)
+[  1.940s] vad     onset at 1952 ms of caller audio
+[  1.940s] turn 1 starts (speech)
+[  1.941s] state   LISTENING -> USER_SPEAKING  (onset)
+[  2.709s] vad     commit at 2688 ms of caller audio
+[  6.084s] vad     pause at 6080 ms of caller audio
+[  6.084s] state   USER_SPEAKING -> ENDPOINTING  (pause)
+[  6.380s] vad     end at 6368 ms of caller audio
+[  6.381s] utterance_end turn 1: 4.99 s of audio to STT
+[  6.382s] state   ENDPOINTING -> TRANSCRIBING  (end)
+[  6.921s] stt     whisper-large-v3-turbo 537.7 ms
+[  6.922s] caller  said: "Hi, can you tell me where my order DH-1004 is?"
+[  6.922s] state   TRANSCRIBING -> THINKING  (transcript)
+[  7.400s] guard   allow
+[  7.401s] router  order_status (confidence 0.99, cached)
+[  8.875s] output  guard passed the reply
+[  8.875s] reply   "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[  9.787s] tts     edge-tts first chunk 910.1 ms
+[  9.788s] audio   first chunk out, 4020.2 ms after end of caller speech
+[  9.788s] state   THINKING -> SPEAKING  (first_audio)
+[ 16.308s] tts     edge-tts first chunk 593.6 ms
+[ 20.992s] played  [played] "Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet."
+[ 20.992s] state   SPEAKING -> LISTENING  (playback_done)
+
+transcript (what the caller said, what was actually played):
+  turn 1 caller   : Hi, can you tell me where my order DH-1004 is?
+  turn 1 assistant [played]: Your order DH-1004 is currently in transit. The courier has not confirmed a delivery date yet.
+
+latency (ms after the end of caller speech):
+  turn 1: {'speech_end': 0.0, 'endpoint': 614.2, 'stt_done': 1154.3, 'reply_ready': 3109.7, 'audio_out': 4020.2}
+
+checks:
+  PASS  no barge-in: never DUCKED, no barge_in event
+  PASS  one turn, one utterance_end
+  PASS  answer played to the end
+  PASS  call back to LISTENING
+
+SCENARIO 1: PASS
+

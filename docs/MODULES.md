@@ -164,3 +164,15 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - Out: audio to the player, `transcript` (caller text + what was actually played, with `[interrupted during: '…']`), per-turn marks (speech_end, endpoint, stt_done, reply_ready, audio_out; `latency(turn_id)`), `session_recorder(session)` writes the played text back into the pipeline's history.
 - Every turn ends in audio: STT failure → "didn't catch that", pipeline exception → handoff line, TTS failure → apology clip (from tts.py).
 - Breaks if anything other than the handler changes state, or a task's result isn't tagged with its `turn_id` (a late result would then be spoken in the wrong turn).
+
+## src/voice/player.py
+- `DevicePlayer` (sounddevice, default output, blocking write in a worker thread) and `PacedPlayer` (no device, same timing). `write(audio)` returns when the next piece can be written, so the coordinator stays one 50 ms piece ahead.
+- Breaks: after a cancel the device still plays what it holds (measured buffer 91 ms).
+
+## src/voice/scenario_runner.py
+- `python -m src.voice.scenario_runner [--only N] [--no-audio]`: each scenario is a full call on recorded clips: question clip → STT → pipeline → TTS, and an interrupting clip streamed in at an offset after the answer starts. Frames go in at real time over looped room tone.
+- Out: `demo/part_b/<scenario>.txt` (timeline, transcript, latency marks, PASS/FAIL checks) and `.jsonl` (every event). Scenarios: 1 silence, 2 cough + knock, 3 "wait, wrong order".
+- Breaks: needs network (Groq, edge-tts) and a seeded orders DB; no speaker echo in the simulation; Groq rate limits slow a run but don't fail it (client retries).
+
+## evals/tts_probe.py
+- Times edge-tts to first chunk over N sentences (no timeout) → `evals/results/tts_first_chunk.csv` and `_summary.csv`. The data behind the TTS first-chunk timeout.

@@ -16,12 +16,12 @@ import asyncio
 import logging
 import sys
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 
 from src.pipeline import build_pipeline
 from src.models import Session
-from src.tools.orders import DB_PATH
+from src.tools.orders import check_orders_db
 
 LOG_DIR = Path(__file__).resolve().parent / "logs"
 
@@ -34,17 +34,6 @@ def setup_logging(path: Path) -> None:
     logger.setLevel(logging.INFO)
     logger.addHandler(handler)
     logger.propagate = False
-
-
-def check_orders_db() -> bool:
-    if not DB_PATH.exists():
-        print("No orders database. Run: python data/seed.py", file=sys.stderr)
-        return False
-    seeded = date.fromtimestamp(DB_PATH.stat().st_mtime)
-    if seeded != date.today():
-        print(f"Note: orders were seeded on {seeded}. Their dates are relative to that day, "
-              "so re-run python data/seed.py for the intended cases.", file=sys.stderr)
-    return True
 
 
 async def chat(caller: str, trace: bool) -> None:

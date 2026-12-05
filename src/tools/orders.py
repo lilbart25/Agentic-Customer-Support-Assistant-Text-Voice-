@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,18 @@ from typing import Any
 DB_PATH = Path(__file__).resolve().parents[2] / "data" / "orders.sqlite"
 ORDER_ID = re.compile(r"DH-\d{4}")
 RETURN_WINDOW_DAYS = 7
+
+
+def check_orders_db(db_path: Path = DB_PATH) -> bool:
+    """For the entry points: False if the database is missing; a note if seeded on another day."""
+    if not db_path.exists():
+        print("No orders database. Run: python data/seed.py", file=sys.stderr)
+        return False
+    seeded = date.fromtimestamp(db_path.stat().st_mtime)
+    if seeded != date.today():
+        print(f"Note: orders were seeded on {seeded}. Their dates are relative to that day, "
+              "so re-run python data/seed.py for the intended cases.", file=sys.stderr)
+    return True
 
 
 def _connect(db_path: Path) -> sqlite3.Connection:
