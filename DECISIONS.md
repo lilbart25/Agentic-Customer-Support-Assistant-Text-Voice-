@@ -575,3 +575,30 @@ distribution over 10+ turns.
   unclear attribution → replaced by "I haven't confirmed whether DH-1002 can be returned."
   Safe, but the caller got a wrong answer. Not fixed inside the latency step: it changes the
   guard, which needs its own before/after eval run.
+
+## 2026-12-05 17:59 — Tried and dropped: splitting a long first sentence for TTS
+
+- Idea (from the 16:55 finding): edge-tts first chunk tracks first-sentence length, so cut a
+  long first sentence at its first comma/semicolon/"and" and send the short part first.
+  Built it (`speech_units()` in tts.py, tests) and checked it on the 12 replies from the
+  latency call: 4 of 12 would split.
+- Before switching the call path over, a controlled A/B (`python -m evals.tts_split_ab`): the
+  four long first sentences, whole vs first part, back to back in alternating order, 5 rounds,
+  fresh connection each (`evals/results/tts_split_ab*.csv`). First chunk p50 608 ms whole vs
+  619 ms split; median paired saving −36 ms (p95 147 ms). No sentence got faster by more than
+  noise. A first run of the same probe gave the same answer (p50 615 vs 615 ms) and was overwritten
+  when the script was finalised.
+- So the 16:55 correlation was confounded: in that call the long first sentences were all the
+  early tool-agent turns and the short ones were the three blocked turns at the end, so
+  length and position in the call (network state at the time) moved together. In isolation
+  edge-tts takes ~0.6 s to the first chunk and ~0.9–1.05 s in total regardless of length:
+  it is connection setup, not synthesis.
+- Decision: reverted, not kept. It added code and a transcript-joining rule for no measured
+  gain. The probe and its results stay as the record. The 16:55 entry is left as written.
+- Seen while checking this (not changed): sentence 2's TTS request starts only after sentence
+  1 has played (the speak generator is pulled at playback pace), so its first-chunk time is
+  silence between sentences: 661 ms in scenario 1 (`demo/part_b/s1_silence.jsonl`). Fix would
+  be to request sentence n+1 while sentence n plays. Not on the e2e number (that ends at the
+  first chunk), so not done now.
+- Remaining latency options are unchanged: parallel router + input guard (§6.3) and a shorter
+  hangover.

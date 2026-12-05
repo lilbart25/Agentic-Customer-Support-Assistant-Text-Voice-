@@ -198,3 +198,8 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - `python -m src.voice.latency [--no-audio]`: one call with 12 recorded questions through the scenario runner, then `demo/latency.csv` (per turn: transcript, intent, agent, TTS provider, LLM retries, e2e and each stage in ms) and `demo/latency_summary.csv` (p50/p95/mean/max per stage, share of mean e2e).
 - Stages are gaps between consecutive marks the turn has: hangover, stt, input_guard, router, agent, output_guard, handoff_to_voice, tts_first_chunk, to_player. They add up to e2e (tested).
 - Breaks: a mark recorded on a different clock (everything here is perf_counter, the pipeline's ms are converted); small n makes p95 the second-largest value.
+
+## evals/tts_split_ab.py
+- A/B of edge-tts first-chunk time: four long first sentences whole vs cut at their first clause boundary, interleaved in alternating order → `evals/results/tts_split_ab.csv` and `_summary.csv` (per arm p50/p95, plus paired saving).
+- It's why the split isn't in tts.py: no saving (p50 608 vs 619 ms). First-chunk time is connection setup, not sentence length.
+- Breaks: a network change mid-run hits one arm more if the order isn't alternated; with 20 pairs a small effect is lost in network noise (paired differences ran from −314 to +150 ms).

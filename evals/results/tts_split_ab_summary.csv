@@ -1,0 +1,4 @@
+arm,samples,errors,p50_ms,p95_ms,mean_ms,max_ms
+whole,20,0,608.0,715.9,617.1,925.7
+first_unit,20,0,619.4,782.4,644.2,929.9
+paired_saving,20,0,-35.6,146.5,-27.1,149.9
