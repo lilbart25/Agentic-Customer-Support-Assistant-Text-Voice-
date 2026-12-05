@@ -24,6 +24,14 @@ Rules
 - Exactly one utterance_end per utterance: it is closed once, on the VAD end event.
 - Pre-roll: recent frames are kept in a ring buffer, so the audio sent to STT starts
   300 ms before the speech the VAD confirmed.
+- End of turn: after STT, a transcript that ends mid-thought (endpointing.py: trailing
+  connector, filler or comma) is held in LISTENING for up to 1.5 s. If the caller goes on,
+  both parts are transcribed together as one turn; if not, the held text is answered.
+- A task that dies without reporting (an exception, or a cancel the coordinator didn't
+  make) is caught by a done-callback; one that hangs is caught by a watchdog checked on
+  every frame (STT 10 s, pipeline 15 s, playback 8 s without progress). Recovery: STT ->
+  "didn't catch that", pipeline -> handoff line, playback -> the pre-recorded apology.
+  No turn waits forever.
 - The transcript holds what was actually played: whole sentences heard, then
   "[interrupted during: '...']" for the sentence that was cut. `record_played` passes
   that back to the pipeline's session history.
@@ -33,8 +41,10 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import functools
 import math
 import time
+import traceback
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, AsyncIterator, Awaitable, Callable, Protocol
@@ -43,12 +53,19 @@ import numpy as np
 
 from src.log import log_event
 from src.models import Session
-from src.voice.audio import FRAME_MS, SAMPLE_RATE
+from src.voice.audio import FRAME_MS, SAMPLE_RATE, load_clip
+from src.voice.endpointing import HOLD_S, ends_mid_thought
+from src.voice.tts import APOLOGY_CLIP, APOLOGY_TEXT, SpeechChunk
 from src.voice.vad import VadConfig, VadEvent, VadTracker
 
 NOT_HEARD = "Sorry, I didn't catch that. Could you say it again?"
 TURN_FAILED = "Sorry, something went wrong on our side. Let me connect you to someone from our team."
 NOT_PLAYED = "[not played: caller kept talking]"
+# Watchdog limits. Each provider has its own timeouts; these catch anything that still
+# doesn't come back (a stuck cleanup, a hung library call), so no turn waits forever.
+STT_LIMIT_S = 10.0       # STT chain deadline is 8 s
+RESPOND_LIMIT_S = 15.0   # pipeline: 4 LLM calls, each with its own retries
+SPEAK_STALL_S = 8.0      # no audio progress; TTS worst case per sentence is ~6.5 s (2 s edge + 4 s offline)
 PIECE_SAMPLES = 800  # 50 ms: playback is written in pieces this size, so a duck or cancel takes effect quickly
 
 
@@ -87,6 +104,18 @@ class ReplyReady:
     turn_id: int
     text: str
     pipeline_turn: int | None
+
+
+@dataclass(frozen=True)
+class HoldExpired:
+    turn_id: int
+
+
+@dataclass(frozen=True)
+class TaskEnded:
+    turn_id: int
+    name: str            # stt | hold | respond | speak
+    error: str           # it raised, or something other than the coordinator cancelled it
 
 
 @dataclass(frozen=True)
@@ -170,12 +199,17 @@ class Coordinator:
         vad_config: VadConfig = VadConfig(),
         preroll_ms: float = 300,
         record_played: Callable[[int, str, str], None] | None = None,
+        mid_thought: Callable[[str], str | None] | None = ends_mid_thought,  # None: never hold
+        hold_s: float = HOLD_S,
+        limits: tuple[float, float, float] = (STT_LIMIT_S, RESPOND_LIMIT_S, SPEAK_STALL_S),
     ):
         self._vad_prob, self._transcribe, self._respond, self._speak = vad_prob, transcribe, respond, speak
         self.player = player
         self.tracker = VadTracker(vad_config)
         self.preroll_ms = preroll_ms
         self.record_played = record_played
+        self.mid_thought, self.hold_s = mid_thought, hold_s
+        self.stt_limit_s, self.respond_limit_s, self.speak_stall_s = limits
 
         self.queue: asyncio.Queue = asyncio.Queue()
         self.state = State.LISTENING
@@ -190,11 +224,14 @@ class Coordinator:
         self._utterance: list[np.ndarray] | None = None
         self._last_audio: np.ndarray | None = None     # audio of the turn being transcribed/answered
         self._carry: list[np.ndarray] = []             # audio of a superseded turn, put before the next one
+        self._held: str | None = None                  # transcript waiting for the caller to go on
         self._unpaused = asyncio.Event()
         self._unpaused.set()
-        self._tasks: dict[str, asyncio.Task] = {}      # "stt" | "respond" | "speak", current turn only
+        self._tasks: dict[str, asyncio.Task] = {}      # "stt" | "hold" | "respond" | "speak", current turn only
         self._speaking_turn: int | None = None          # turn whose reply is playing or about to
         self._playback_finished = False
+        self._state_since = time.perf_counter()
+        self._speak_progress = 0.0                      # heartbeat: last time the speak task made progress
 
     # --- public ------------------------------------------------------------------------------
 
@@ -231,6 +268,7 @@ class Coordinator:
         if state != self.state:
             log_event("state", turn_id=self.turn_id, frm=self.state.value, to=state.value, reason=reason)
             self.state = state
+            self._state_since = time.perf_counter()
 
     def _turn(self, turn_id: int) -> Turn:
         return self.turns.setdefault(turn_id, Turn(turn_id))
@@ -247,7 +285,23 @@ class Coordinator:
 
     def _start(self, name: str, coro: Awaitable[Any]) -> None:
         self._cancel(name)
-        self._tasks[name] = asyncio.create_task(coro)
+        task = asyncio.create_task(coro)
+        task.add_done_callback(functools.partial(self._task_done, name, self.turn_id))
+        self._tasks[name] = task
+
+    def _task_done(self, name: str, turn_id: int, task: asyncio.Task) -> None:
+        """A task ended. Normal ends report through their own events; this catches the rest."""
+        if task.cancelled():
+            if self._tasks.get(name) is not task:
+                return  # cancelled by us: _cancel() unregisters before cancelling
+            error = "cancelled by something other than the coordinator"
+        elif task.exception() is not None:
+            exc = task.exception()
+            where = " <- ".join(f"{f.name}:{f.lineno}" for f in reversed(traceback.extract_tb(exc.__traceback__)))
+            error = f"{type(exc).__name__}: {exc}"[:200] + " | " + where[:300]
+        else:
+            return
+        self.post(TaskEnded(turn_id, name, error))
 
     def _new_turn(self, reason: str) -> None:
         self._cancel()  # every task of the previous turn
@@ -274,6 +328,10 @@ class Coordinator:
             self._on_stt(event)
         elif isinstance(event, ReplyReady):
             self._on_reply(event)
+        elif isinstance(event, HoldExpired):
+            self._on_hold_expired(event)
+        elif isinstance(event, TaskEnded):
+            self._on_task_ended(event)
         elif isinstance(event, TurnFailed):
             if not self._stale(event) and self.state == State.THINKING:
                 log_event("turn_failed", turn_id=event.turn_id, error=event.error)
@@ -297,15 +355,37 @@ class Coordinator:
             self._utterance.append(frame.samples)
         for vad_event in vad_events:
             self._on_vad(vad_event)
+        self._watchdog(event.wall)
+
+    def _watchdog(self, now: float) -> None:
+        """Checked on every frame (every 32 ms of the call)."""
+        if self.state == State.TRANSCRIBING and now - self._state_since > self.stt_limit_s:
+            log_event("watchdog", turn_id=self.turn_id, task="stt", limit_s=self.stt_limit_s)
+            self._cancel("stt")
+            self._on_stt(SttDone(self.turn_id, None))
+        elif (self.state == State.THINKING and self._speaking_turn is None
+              and now - self._state_since > self.respond_limit_s):
+            log_event("watchdog", turn_id=self.turn_id, task="respond", limit_s=self.respond_limit_s)
+            self._cancel("respond")
+            self._play(self.turn_id, TURN_FAILED, None)
+        elif (self._speaking_turn is not None and self.state in (State.THINKING, State.SPEAKING)
+              and now - self._speak_progress > self.speak_stall_s):
+            log_event("watchdog", turn_id=self._speaking_turn, task="speak", limit_s=self.speak_stall_s)
+            self._on_task_ended(TaskEnded(self._speaking_turn, "speak", "stalled"))
 
     def _on_vad(self, e: VadEvent) -> None:
         log_event("vad", kind=e.kind, t_ms=round(e.t_ms), state=self.state.value, turn_id=self.turn_id)
         s = self.state
         if e.kind in ("onset", "resume"):
             if s == State.LISTENING and e.kind == "onset":
-                self._new_turn("speech")
+                reason = "speech"
+                if self._held is not None:
+                    # The caller went on after a mid-thought pause: one turn, transcribed together.
+                    self._carry = [self._last_audio] if self._last_audio is not None else []
+                    self._held, reason = None, "continued_after_hold"
+                self._new_turn(reason)
                 self._open_utterance(e)
-                self._set(State.USER_SPEAKING, "onset")
+                self._set(State.USER_SPEAKING, reason)
             elif s in (State.TRANSCRIBING, State.THINKING):
                 # The caller started talking again before we answered: this turn is superseded
                 # and its audio goes in front of the new utterance.
@@ -404,10 +484,32 @@ class Coordinator:
             log_event("empty_transcript", turn_id=event.turn_id)
             self._set(State.LISTENING, "empty_transcript")
             return
-        self._turn(event.turn_id).user_text = text
-        self.transcript.append({"turn_id": event.turn_id, "role": "user", "text": text})
-        self._set(State.THINKING, "transcript")
-        self._start("respond", self._run_respond(event.turn_id, text))
+        why = self.mid_thought(text) if self.mid_thought is not None else None
+        if why is not None:
+            self._held = text
+            log_event("endpoint_hold", turn_id=event.turn_id, why=why, text=text, hold_s=self.hold_s)
+            self._set(State.LISTENING, "hold")
+            self._start("hold", self._run_hold(event.turn_id))
+            return
+        self._answer(event.turn_id, text, "transcript")
+
+    async def _run_hold(self, turn_id: int) -> None:
+        await asyncio.sleep(self.hold_s)
+        self.post(HoldExpired(turn_id))
+
+    def _on_hold_expired(self, event: HoldExpired) -> None:
+        if self._stale(event) or self.state != State.LISTENING or self._held is None:
+            return
+        text, self._held = self._held, None
+        self._mark(event.turn_id, "hold_expired")
+        log_event("endpoint_hold_expired", turn_id=event.turn_id, text=text)
+        self._answer(event.turn_id, text, "hold_expired")
+
+    def _answer(self, turn_id: int, text: str, reason: str) -> None:
+        self._turn(turn_id).user_text = text
+        self.transcript.append({"turn_id": turn_id, "role": "user", "text": text})
+        self._set(State.THINKING, reason)
+        self._start("respond", self._run_respond(turn_id, text))
 
     async def _run_respond(self, turn_id: int, text: str) -> None:
         try:
@@ -426,32 +528,66 @@ class Coordinator:
             return
         self._play(event.turn_id, event.text, event.pipeline_turn)
 
-    def _play(self, turn_id: int, text: str, pipeline_turn: int | None) -> None:
+    def _play(self, turn_id: int, text: str, pipeline_turn: int | None,
+              chunks: AsyncIterator[Any] | None = None) -> None:
         turn = self._turn(turn_id)
         turn.reply_text, turn.pipeline_turn = text, pipeline_turn
         turn.sentences, turn.done, turn.played_any = {}, set(), False
         self._mark(turn_id, "reply_ready")
         self._speaking_turn = turn_id
         self._playback_finished = False
-        self._start("speak", self._run_speak(turn_id, text))
+        self._speak_progress = time.perf_counter()
+        self._start("speak", self._run_speak(turn_id, chunks or self._speak(text, turn_id=turn_id)))
 
-    async def _run_speak(self, turn_id: int, text: str) -> None:
+    async def _run_speak(self, turn_id: int, chunks: AsyncIterator[Any]) -> None:
         index, first = None, True
-        async for chunk in self._speak(text, turn_id=turn_id):
+        async for chunk in chunks:
             if chunk.sentence_index != index:
                 if index is not None:
                     self.post(SentenceDone(turn_id, index))
                 index = chunk.sentence_index
                 self.post(SentenceStarted(turn_id, index, chunk.sentence))
             for start in range(0, len(chunk.audio), PIECE_SAMPLES):
-                await self._unpaused.wait()
+                if not self._unpaused.is_set():
+                    await self._unpaused.wait()
+                    self._speak_progress = time.perf_counter()  # a duck is not a stall
                 await self.player.write(chunk.audio[start:start + PIECE_SAMPLES])
+                self._speak_progress = time.perf_counter()
                 if first:
                     first = False
                     self.post(AudioOut(turn_id, time.perf_counter()))
         if index is not None:
             self.post(SentenceDone(turn_id, index))
         self.post(PlaybackDone(turn_id))
+
+    def _on_task_ended(self, event: TaskEnded) -> None:
+        """A task died without reporting: recover so the turn still ends in audio, never hangs."""
+        log_event("task_failed", turn_id=event.turn_id, task=event.name, error=event.error)
+        if event.name == "speak":
+            if event.turn_id != self._speaking_turn:
+                return
+            turn = self._turn(event.turn_id)
+            if turn.played_any:
+                self._record_assistant(event.turn_id, self._played_text(event.turn_id, interrupted=True), "failed")
+            if turn.reply_text == APOLOGY_TEXT:  # the apology itself could not be played: give up on audio
+                self._finish_playback("apology_failed", record=False)
+                return
+            if self.state == State.DUCKED:
+                self._unpaused.set()
+            self._set(State.THINKING, "speak_failed")
+            self._play(event.turn_id, APOLOGY_TEXT, None, self._apology())
+            return
+        if self._stale(event):
+            return
+        if event.name == "stt" and self.state == State.TRANSCRIBING:
+            self._on_stt(SttDone(event.turn_id, None))
+        elif event.name == "respond" and self.state == State.THINKING:
+            self._play(event.turn_id, TURN_FAILED, None)
+        elif event.name == "hold":
+            self._on_hold_expired(HoldExpired(event.turn_id))
+
+    async def _apology(self) -> AsyncIterator[SpeechChunk]:
+        yield SpeechChunk(0, APOLOGY_TEXT, load_clip(APOLOGY_CLIP), "apology_clip")
 
     def _on_audio_out(self, event: AudioOut) -> None:
         if event.turn_id != self._speaking_turn:
@@ -471,9 +607,10 @@ class Coordinator:
             return
         self._finish_playback("playback_done")
 
-    def _finish_playback(self, reason: str) -> None:
+    def _finish_playback(self, reason: str, record: bool = True) -> None:
         turn_id = self._speaking_turn
-        self._record_assistant(turn_id, self._played_text(turn_id, interrupted=False), "played")
+        if record:
+            self._record_assistant(turn_id, self._played_text(turn_id, interrupted=False), "played")
         self._tasks.pop("speak", None)
         self._speaking_turn = None
         self._playback_finished = False

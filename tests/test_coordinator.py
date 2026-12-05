@@ -19,7 +19,7 @@ from src.models import Session
 from src.voice.coordinator import (NOT_HEARD, NOT_PLAYED, PIECE_SAMPLES, TURN_FAILED, Coordinator, Speak, State, SttDone,
                                    session_recorder)
 from src.voice.audio import FRAME_SAMPLES
-from src.voice.tts import SpeechChunk
+from src.voice.tts import APOLOGY_TEXT, SpeechChunk
 
 SPEECH, QUIET = 0.9, 0.0
 SENTENCE_PIECES = 4  # each fake sentence is 4 playback pieces long
@@ -101,14 +101,14 @@ def frame(prob, index):
 
 
 class Call:
-    def __init__(self, stt=None, pipeline=None, session=None):
+    def __init__(self, stt=None, pipeline=None, session=None, speak=fake_speak, **options):
         self.stt = stt or FakeSTT("where is DH-1004")
         self.pipeline = pipeline or FakePipeline()
         self.player = GatedPlayer()
         self.session = session
         self.coord = Coordinator(vad_prob=lambda f: float(f[0]), transcribe=self.stt, respond=self.pipeline,
-                                 speak=fake_speak, player=self.player,
-                                 record_played=session_recorder(session) if session else None)
+                                 speak=speak, player=self.player,
+                                 record_played=session_recorder(session) if session else None, **options)
         self.index = 0
         self.states = [self.coord.state]   # every transition, including the instant INTERRUPTED
         set_state = self.coord._set
@@ -361,4 +361,107 @@ def test_empty_transcript_goes_back_to_listening_without_a_reply():
         async with Call(stt=FakeSTT("  ")) as call:
             await call.utterance()
             assert call.coord.state == State.LISTENING and call.pipeline.calls == []
+    run(test)
+
+
+# --- lexical end-of-turn hold --------------------------------------------------------------------
+
+def test_mid_thought_pause_is_held_and_both_parts_become_one_turn():
+    async def test():
+        stt = FakeSTT("mera order DH-1004 maklab", "mera order DH-1004 matlab kab aayega")
+        async with Call(stt=stt, hold_s=5) as call:
+            await call.utterance()
+            assert call.coord.state == State.LISTENING and call.pipeline.calls == []   # held, not answered
+            await call.utterance()                                                     # caller goes on
+            assert call.pipeline.calls == ["mera order DH-1004 matlab kab aayega"]
+            assert len(stt.calls[1][1]) > len(stt.calls[0][1])                         # first part carried
+            user = [t["text"] for t in call.coord.transcript if t["role"] == "user"]
+            assert user == ["mera order DH-1004 matlab kab aayega"]
+    run(test)
+
+
+def test_held_turn_is_answered_when_the_caller_stays_silent():
+    async def test():
+        async with Call(stt=FakeSTT("I want to return DH-1001 and"), hold_s=0.05) as call:
+            await call.utterance()
+            assert call.pipeline.calls == []
+            await asyncio.sleep(0.1)
+            await call.settle()
+            assert call.pipeline.calls == ["I want to return DH-1001 and"]
+            assert "hold_expired" in call.coord.turns[1].marks
+    run(test)
+
+
+def test_hold_can_be_switched_off():
+    async def test():
+        async with Call(stt=FakeSTT("mera order DH-1004 maklab"), mid_thought=None) as call:
+            await call.utterance()
+            assert call.pipeline.calls == ["mera order DH-1004 maklab"]
+    run(test)
+
+
+# --- a task that dies without reporting -----------------------------------------------------------
+
+def test_playback_task_crash_plays_the_apology_instead_of_hanging():
+    async def broken_speak(text, *, turn_id):
+        yield SpeechChunk(0, "First sentence.", np.zeros(PIECE_SAMPLES, dtype=np.float32), "fake")
+        raise RuntimeError("bug inside the TTS library")
+
+    async def test():
+        async with Call(speak=broken_speak) as call:
+            await call.utterance()
+            await call.play(1)
+            assert call.coord.turns[1].reply_text == APOLOGY_TEXT   # the apology is queued to play
+            assert not call.coord._tasks["speak"].done()
+            await call.play(400)
+            assert call.coord.state == State.LISTENING
+            first, apology = call.assistant()
+            assert first["status"] == "failed" and apology == {"turn_id": 1, "role": "assistant",
+                                                               "text": APOLOGY_TEXT, "status": "played"}
+    run(test)
+
+
+@pytest.mark.parametrize("failure", [RuntimeError("bug"), asyncio.CancelledError()])
+def test_stt_task_that_raises_or_is_cancelled_elsewhere_asks_the_caller_to_repeat(failure):
+    async def transcribe(audio, *, turn_id):
+        await asyncio.sleep(0)
+        raise failure
+
+    async def test():
+        async with Call(stt=transcribe) as call:
+            await call.utterance()
+            await call.play(20)
+            assert call.coord.state == State.LISTENING and call.assistant()[0]["text"] == NOT_HEARD
+    run(test)
+
+
+# --- watchdog: a task that hangs ----------------------------------------------------------------
+
+async def hang(*args, **kwargs):
+    await asyncio.Event().wait()
+
+
+async def silent_tts(text, *, turn_id):
+    await asyncio.Event().wait()
+    yield  # pragma: no cover
+
+
+@pytest.mark.parametrize("stuck, spoken", [
+    ("stt", NOT_HEARD),
+    ("respond", TURN_FAILED),
+    ("speak", APOLOGY_TEXT),
+])
+def test_watchdog_ends_a_hung_turn_in_audio(stuck, spoken):
+    async def test():
+        stage = ["stt", "respond", "speak"].index(stuck)
+        limits = tuple(0.05 if i == stage else 60 for i in range(3))  # only the stuck stage has a short limit
+        options = {"stt": hang} if stuck == "stt" else {"pipeline": hang} if stuck == "respond" else {"speak": silent_tts}
+        async with Call(limits=limits, **options) as call:
+            call.player.allow(1000)       # the player itself plays freely here
+            await call.utterance()
+            for _ in range(4):           # frames keep arriving; the watchdog runs on each one
+                await asyncio.sleep(0.03)
+                await call.feed(QUIET, 1)
+            assert any(t["text"] == spoken for t in call.assistant())
+            assert call.coord.state == State.LISTENING
     run(test)

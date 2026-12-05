@@ -16,7 +16,7 @@ def main() -> None:
     import pyttsx3
 
     out = sys.argv[1]
-    text = sys.stdin.read()
+    text = sys.stdin.buffer.read().decode("utf-8")  # the parent sends UTF-8; the console code page may differ
     engine = pyttsx3.init()
     engine.save_to_file(text, out)
     engine.runAndWait()
