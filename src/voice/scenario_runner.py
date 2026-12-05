@@ -61,7 +61,6 @@ OPENING_AT_S = 0.5
 IDLE_TO_END_S = 1.5        # call ends once nothing has happened for this long after the script
 FOLLOW_UP_GAP_S = 0.8      # caller's next question starts this long after the answer finished
 INVALID_KEY = "invalid-key-for-the-auth-failure-scenario"
-TIMEOUT_S = 90.0
 FRAME_S = FRAME_MS / 1000
 
 
@@ -89,6 +88,7 @@ class Scenario:
     follow_ups: tuple[str, ...] = () # further caller turns, each once the previous answer has played
     faults: FaultPlan | None = None  # None: FAIL_* environment variables (none set = no faults)
     real_failure: str = ""           # "stt_invalid_key": the primary STT model gets a key Groq rejects
+    timeout_s: float = 90.0          # whole call; the runner stops and reports if it's still going
 
 
 @dataclass
@@ -96,6 +96,7 @@ class Run:
     coord: Coordinator
     records: list[dict[str, Any]] = field(default_factory=list)
     timed_out: bool = False
+    passed: bool = False
 
     def events(self, name: str) -> list[dict[str, Any]]:
         return [r for r in self.records if r["event"] == name]
@@ -491,7 +492,7 @@ def describe_faults(faults: FaultPlan, real_failure: str) -> str:
     return ", ".join(parts) or "none"
 
 
-async def run_scenario(sc: Scenario, deps: Deps) -> bool:
+async def run_scenario(sc: Scenario, deps: Deps) -> Run:
     lines: list[str] = []
 
     def out(line: str = "") -> None:
@@ -553,9 +554,9 @@ async def run_scenario(sc: Scenario, deps: Deps) -> bool:
                 idle_since = None
             elif not follow_ups and answered and idle_for >= IDLE_TO_END_S:
                 break
-            if loop.time() - start > TIMEOUT_S:
+            if loop.time() - start > sc.timeout_s:
                 run.timed_out = True
-                out(f"TIMEOUT after {TIMEOUT_S} s in state {coord.state.value}; tasks still running:")
+                out(f"TIMEOUT after {sc.timeout_s} s in state {coord.state.value}; tasks still running:")
                 for task in asyncio.all_tasks():
                     frames = " <- ".join(f"{f.f_code.co_name}:{f.f_lineno}" for f in task.get_stack())
                     out(f"  {task.get_name()}: {frames}")
@@ -578,10 +579,10 @@ async def run_scenario(sc: Scenario, deps: Deps) -> bool:
     out("\nchecks:")
     for name, ok in results:
         out(f"  {'INFO' if ok is None else 'PASS' if ok else 'FAIL'}  {name}")
-    passed = all(ok is not False for _, ok in results)
-    out(f"\nSCENARIO {sc.number}: {verdict(sc, passed)}\n")
+    run.passed = all(ok is not False for _, ok in results)
+    out(f"\nSCENARIO {sc.number}: {verdict(sc, run.passed)}\n")
     (deps.out_dir / f"{sc.key}{deps.suffix}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return passed
+    return run
 
 
 def verdict(sc: Scenario, passed: bool) -> str:
@@ -589,23 +590,36 @@ def verdict(sc: Scenario, passed: bool) -> str:
     return f"{result} (known failure, {sc.known_failure})" if sc.known_failure else result
 
 
-async def main_async(args: argparse.Namespace) -> int:
+def build_deps(*, no_audio: bool, caller: str, out_dir: Path, hold: bool = True, suffix: str = "") -> Deps:
     from src.pipeline import build_pipeline
     from src.voice.player import DevicePlayer, PacedPlayer
     from src.voice.vad import SileroVAD
 
     print("Loading pipeline and VAD...", file=sys.stderr)
-    player = PacedPlayer() if args.no_audio else DevicePlayer()
-    deps = Deps(pipeline=build_pipeline(), vad=SileroVAD(),
-                player=player, caller=args.caller, out_dir=Path(args.out),
-                hold=not args.no_hold, suffix="_no_hold" if args.no_hold else "")
+    player = PacedPlayer() if no_audio else DevicePlayer()
+    return Deps(pipeline=build_pipeline(), vad=SileroVAD(), player=player, caller=caller, out_dir=out_dir,
+                hold=hold, suffix=suffix)
+
+
+def setup_console() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    if not check_orders_db():
+        sys.exit(1)
+    logger = logging.getLogger("dhun")
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+
+async def main_async(args: argparse.Namespace) -> int:
+    deps = build_deps(no_audio=args.no_audio, caller=args.caller, out_dir=Path(args.out),
+                      hold=not args.no_hold, suffix="_no_hold" if args.no_hold else "")
     chosen = [s for s in SCENARIOS if not args.only or s.number in args.only]
     results = []
     try:
         for sc in chosen:
-            results.append((sc, await run_scenario(sc, deps)))
+            results.append((sc, (await run_scenario(sc, deps)).passed))
     finally:
-        player.close()
+        deps.player.close()
     print("summary:")
     for sc, ok in results:
         print(f"  scenario {sc.number} ({sc.name}): {verdict(sc, ok)}")
@@ -621,12 +635,7 @@ def main() -> None:
     parser.add_argument("--caller", default=CALLER_A)
     parser.add_argument("--out", default=str(OUT_DIR))
     args = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
-    if not check_orders_db():
-        sys.exit(1)
-    logger = logging.getLogger("dhun")
-    logger.setLevel(logging.INFO)
-    logger.propagate = False
+    setup_console()
     sys.exit(asyncio.run(main_async(args)))
 
 

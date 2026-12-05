@@ -104,6 +104,8 @@ class ReplyReady:
     turn_id: int
     text: str
     pipeline_turn: int | None
+    stages: dict[str, float] = field(default_factory=dict)   # pipeline marks as perf_counter times
+    info: dict[str, Any] = field(default_factory=dict)       # intent, agent, blocked
 
 
 @dataclass(frozen=True)
@@ -140,7 +142,8 @@ class SentenceDone:
 @dataclass(frozen=True)
 class AudioOut:
     turn_id: int
-    wall: float
+    wall: float          # first piece written to the player
+    first_chunk: float   # first TTS chunk received
 
 
 @dataclass(frozen=True)
@@ -174,6 +177,7 @@ class Turn:
     sentences: dict[int, str] = field(default_factory=dict)  # started
     done: set[int] = field(default_factory=set)              # fully played
     played_any: bool = False
+    info: dict[str, Any] = field(default_factory=dict)       # from the pipeline reply: intent, agent, blocked
 
 
 def session_recorder(session: Session) -> Callable[[int, str, str], None]:
@@ -517,12 +521,17 @@ class Coordinator:
         self._start("respond", self._run_respond(turn_id, text))
 
     async def _run_respond(self, turn_id: int, text: str) -> None:
+        started = time.perf_counter()
         try:
             reply = await self._respond(text)
         except Exception as exc:  # CancelledError is not an Exception: a barge-in still stops this
             self.post(TurnFailed(turn_id, f"{type(exc).__name__}: {exc}"[:200]))
             return
-        self.post(ReplyReady(turn_id, reply.text, getattr(reply, "turn_id", None)))
+        # The pipeline reports its stage marks in ms from its own start; make them absolute.
+        stages = {stage: started + ms / 1000 for stage, ms in (getattr(reply, "marks_ms", None) or {}).items()
+                  if stage != "total"}
+        info = {key: getattr(reply, key) for key in ("intent", "agent", "blocked") if hasattr(reply, key)}
+        self.post(ReplyReady(turn_id, reply.text, getattr(reply, "turn_id", None), stages, info))
 
     def _on_reply(self, event: ReplyReady) -> None:
         if self._stale(event) or self.state != State.THINKING:
@@ -531,6 +540,9 @@ class Coordinator:
             if event.pipeline_turn is not None and self.record_played is not None:
                 self.record_played(event.pipeline_turn, NOT_PLAYED, "not_played")
             return
+        for stage, wall in event.stages.items():
+            self._mark(event.turn_id, stage, wall)
+        self._turn(event.turn_id).info = dict(event.info)
         self._play(event.turn_id, event.text, event.pipeline_turn)
 
     def _play(self, turn_id: int, text: str, pipeline_turn: int | None,
@@ -548,7 +560,9 @@ class Coordinator:
 
     async def _run_speak(self, turn_id: int, chunks: AsyncIterator[Any]) -> None:
         index, first = None, True
+        first_chunk = None
         async for chunk in chunks:
+            first_chunk = first_chunk or time.perf_counter()
             if chunk.sentence_index != index:
                 if index is not None:
                     self.post(SentenceDone(turn_id, index))
@@ -562,7 +576,7 @@ class Coordinator:
                 self._speak_progress = time.perf_counter()
                 if first:
                     first = False
-                    self.post(AudioOut(turn_id, time.perf_counter()))
+                    self.post(AudioOut(turn_id, time.perf_counter(), first_chunk))
         if index is not None:
             self.post(SentenceDone(turn_id, index))
         self.post(PlaybackDone(turn_id))
@@ -608,6 +622,7 @@ class Coordinator:
     def _on_audio_out(self, event: AudioOut) -> None:
         if event.turn_id != self._speaking_turn:
             return
+        self._mark(event.turn_id, "tts_first_chunk", event.first_chunk)
         self._mark(event.turn_id, "audio_out", event.wall)
         self._turn(event.turn_id).played_any = True
         log_event("audio_out", turn_id=event.turn_id, since_speech_end_ms=self.latency(event.turn_id))

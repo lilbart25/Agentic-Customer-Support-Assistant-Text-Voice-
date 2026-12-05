@@ -31,8 +31,14 @@ class Text:
 
 
 class Reply:
+    """Shaped like pipeline.Reply: stage marks are ms from the start of handle_turn."""
+
     def __init__(self, text, turn_id):
         self.text, self.turn_id = text, turn_id
+        self.intent, self.agent, self.blocked = "order_status", "tool", False
+        # zero-length stages: the fake returns at once, so any real duration here would be invented
+        self.marks_ms = {"guard_done": 0.0, "route_done": 0.0, "agent_done": 0.0, "output_guard_done": 0.0,
+                         "total": 0.0}
 
 
 class FakeSTT:
@@ -182,9 +188,11 @@ def test_one_full_turn_and_its_latency_marks():
             assert call.coord.state == State.LISTENING and call.coord.utterance_ends == 1
             assert call.assistant()[0]["text"] == "First sentence. Second sentence."
             marks = call.coord.turns[1].marks
-            order = ["speech_end", "endpoint", "stt_done", "reply_ready", "audio_out"]
+            order = ["speech_end", "endpoint", "stt_done", "guard_done", "route_done", "agent_done",
+                     "output_guard_done", "reply_ready", "tts_first_chunk", "audio_out"]
             assert list(marks) == order and [marks[k] for k in order] == sorted(marks[k] for k in order)
             assert set(call.coord.latency(1)) == set(order)
+            assert call.coord.turns[1].info == {"intent": "order_status", "agent": "tool", "blocked": False}
     run(test)
 
 
