@@ -427,3 +427,33 @@ Observed, not settled: edge-tts first chunk was 707 ms and 794 ms in two runs an
 in a third, so that sentence was spoken by pyttsx3 and the next by edge-tts: the caller
 hears the voice change mid-reply. The 2 s timeout stays until the latency run gives a
 distribution over 10+ turns.
+
+## 2026-12-05 14:46 — Call coordinator: one queue, turn IDs, what counts as a new turn
+
+- One `asyncio.Queue` and one handler own all call state; VAD, STT, pipeline, TTS and
+  playback only post events. The VAD runs on each frame inside the handler, so a frame and
+  the state change it causes can't interleave with anything else.
+- A new turn starts on: onset while listening, the caller talking again while we
+  transcribe or think, or a committed barge-in. Starting one cancels the old turn's STT,
+  pipeline and playback tasks; any result that still arrives carries the old `turn_id` and
+  is dropped and logged.
+- Caller talks again before we answered (TRANSCRIBING/THINKING): the half-finished turn is
+  superseded and its audio is put in front of the new utterance, so STT hears the whole
+  thought once. Safer than answering the first half. Cost: if the pipeline had already
+  finished, its session history holds the first half as a user turn too; the reply is
+  marked `not_played` there, not deleted.
+- What was played: the transcript keeps whole sentences played, then
+  "[interrupted during: '<sentence>']" for the one that was cut. §7.1 says "interrupted
+  after"; I chose "during" plus the cut sentence because we know which sentence was cut
+  but not how many of its words were heard. The same text replaces the reply in the
+  pipeline's session history (original kept as `generated`).
+- Playback is written in 50 ms pieces, so a duck or a cancel stops audio within one piece
+  (plus the device buffer, measured in the scenario runs).
+- An empty transcript goes back to LISTENING with no reply: the onset was noise that
+  passed the VAD, not a turn. Logged as `empty_transcript`.
+- Not built here: the lexical end-of-turn hold. A first draft had a hook for it with no
+  timer, so a held turn could wait forever; removed, it comes with its timer in the
+  end-of-turn step.
+- Found by the tests: the stale-result log passed `event=` to `log_event`, whose first
+  parameter is `event`; the TypeError killed the coordinator loop. Fixed, and the tests now
+  fail if the loop ever dies.

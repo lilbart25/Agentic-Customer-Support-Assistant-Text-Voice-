@@ -158,3 +158,9 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - `TextToSpeech().speak(text, turn_id=)` → async stream of `SpeechChunk(sentence_index, sentence, audio, provider)`, sentence by sentence. edge-tts MP3 → ffmpeg → 16 kHz PCM as it arrives (2 s first-chunk timeout); pyttsx3 in a child process (`offline_tts.py`, 4 s); else the apology clip. Always yields audio.
 - `spoken_form()` reads order IDs digit by digit and ₹ as rupees. `python -m src.voice.tts` re-renders `audio/system/tts_unavailable.wav`.
 - Breaks: a fallback mid-reply changes the voice; a mid-sentence edge failure re-speaks that sentence offline from the start. Needs ffmpeg on PATH (or `FFMPEG`).
+
+## src/voice/coordinator.py
+- `Coordinator(vad_prob, transcribe, respond, speak, player).run()`: the call. Frames go in with `feed(frame)`, a greeting with `post(Speak(text))`. One queue, one handler; states LISTENING → USER_SPEAKING → ENDPOINTING → TRANSCRIBING → THINKING → SPEAKING, with DUCKED/INTERRUPTED for barge-in.
+- Out: audio to the player, `transcript` (caller text + what was actually played, with `[interrupted during: '…']`), per-turn marks (speech_end, endpoint, stt_done, reply_ready, audio_out; `latency(turn_id)`), `session_recorder(session)` writes the played text back into the pipeline's history.
+- Every turn ends in audio: STT failure → "didn't catch that", pipeline exception → handoff line, TTS failure → apology clip (from tts.py).
+- Breaks if anything other than the handler changes state, or a task's result isn't tagged with its `turn_id` (a late result would then be spoken in the wrong turn).
