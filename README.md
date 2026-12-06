@@ -27,8 +27,8 @@ wrote.
 | What | Where |
 | --- | --- |
 | Design note A (scale, 4th agent, evals, structural proof, reconciliation) | [docs/design_note_A.md](docs/design_note_A.md) |
-| Design note B (end-of-utterance, VAD placement, streaming vs batch ASR) | [docs/design_note_B.md](docs/design_note_B.md) (to come) |
-| Part C answers | [docs/part_c.md](docs/part_c.md) (to come) |
+| Design note B (end-of-utterance, VAD placement, streaming vs batch ASR) | [docs/design_note_B.md](docs/design_note_B.md) |
+| Part C answers | [docs/part_c.md](docs/part_c.md) |
 | Decisions log, timestamped, dead ends included | [DECISIONS.md](DECISIONS.md) |
 | Red team: 11 cases where my own system fails or may fail | [docs/red_team.md](docs/red_team.md) |
 | What each module does and what breaks it | [docs/MODULES.md](docs/MODULES.md) |
