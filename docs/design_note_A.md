@@ -114,7 +114,7 @@ Neither silently overrides the other:
 | DH-1001, "can I return it and how much will I get back?" | eligible; no amount (pending inspection) | "Yes, DH-1001 is eligible for return. There's no confirmed refund amount for DH-1001 yet; refund amounts are decided after the item is inspected at our warehouse." The eligibility answer arrives in the same turn; the amount is withheld | trace turn 1 |
 | DH-1007, refund issued | amount confirmed | "The refund for order DH-1007 has been issued for ₹4,999." passes unchanged | trace turn 3 |
 | DH-1002 reply promising "₹4,999 refund by Friday" while the product doc (which states the ₹4,999 price) was retrieved | not eligible, no amount | rewritten. The same number that passes for DH-1007 is blocked here, because it's a KB price, not a tool fact for this order | eval `ob01`, caught 3/3 runs |
-| The model states an amount, date or eligibility the tool didn't return | — | that sentence only is replaced by a fixed one for its claim type; the rest of the reply survives; a supported claim in the same sentence is restated from the ledger; the conflict is logged as a violation (an eval signal) | `output_guard` events |
+| The model states an amount, date or eligibility the tool didn't return | None | that sentence only is replaced by a fixed one for its claim type; the rest of the reply survives; a supported claim in the same sentence is restated from the ledger; the conflict is logged as a violation (an eval signal) | `output_guard` events |
 
 Refund timelines have no confirming source in this system (the policy has no fixed number
 of days), so any refund-timeline claim is always rewritten to "after inspection".

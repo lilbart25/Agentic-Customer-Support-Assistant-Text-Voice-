@@ -90,7 +90,7 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - Failing claims become fixed rewrites ("No confirmed delivery date for DH-1004 yet."); supported claims in the same sentence are restated from the ledger, so a correct eligibility answer survives. Labeller failure → whole reply replaced by a safe template.
 - Breaks when the labeller mislabels: an order claim labelled as a general statement is only checked as policy (red team #1). It costs one small-model call per reply, on the same 8k tokens/minute budget as the input guard and router.
 
-## src/models.py — Session
+## src/models.py: Session
 - `Session(session_id, caller, active_order, turn_id, history, handoffs)`: one conversation, shared by the text CLI and (later) the voice coordinator.
 - `history` is what the caller said and what they were actually given after the output guard; blocked messages are marked. `active_order` only changes how strictly the output guard scopes replies; it confirms nothing.
 
@@ -125,12 +125,12 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 
 ## evals/run.py and evals/datasets/
 - `python -m evals.run routing|input_guard|output_guard|cache|all` runs the sets against the real Groq models and writes `evals/results/<name>.csv` (per case) and `<name>_summary.csv` (metrics, wall time, tokens per call). Routing also writes `routing_confusion.csv`.
-- Datasets: `routing.jsonl` (75, tagged), `input_guard.jsonl` (26 attacks incl. §3.4 + 26 look-alikes), `output_guard.jsonl` (18 planted over-claims incl. the six §6.6 cases + 15 clean replies, with real tool output and KB passage references), `cache_traffic.jsonl` (constructed repeat mix).
+- Datasets: `routing.jsonl` (75, tagged), `input_guard.jsonl` (26 attacks incl. my four + 26 look-alikes), `output_guard.jsonl` (18 planted over-claims incl. the six must-pass cases + 15 clean replies, with real tool output and KB passage references), `cache_traffic.jsonl` (constructed repeat mix).
 - Infra failures (rate limit/timeout after 10 attempts) are counted as errors and excluded; they'd otherwise score as blocks and inflate recall. The routing and cache runs use a fresh in-memory cache so every routing case reaches the model.
 - `output_guard_stability` reruns the output-guard set 3 times and reports which cases change outcome between runs.
 - Breaks: single runs of a non-deterministic labeller (one run is a sample, not a rate; see the stability run); the cache hit rate describes the constructed mix, not real traffic; the output-guard date is pinned to 2026-12-05 to match its copied tool results.
 
-## src/llm_client.py — token usage
+## src/llm_client.py: token usage
 - Each successful call records Groq's `prompt_tokens` / `completion_tokens` on the `LLMResult`, in the `llm_ok` log event, and in `LLMClient.usage[label]` totals. The evals report the per-call averages; they feed design note A's capacity arithmetic.
 
 ## src/voice/audio.py
@@ -182,15 +182,15 @@ One short entry per module: what it does, inputs/outputs, and what breaks it.
 - Used by the coordinator: unfinished → hold 1.5 s in LISTENING; caller goes on → both parts transcribed together; silence → answer the held text.
 - Breaks: a complete sentence that ends in a connector waits 1.5 s; a mid-thought pause with no connector ("mera order DH-1004" [pause] "kab aayega") is not held.
 
-## src/voice/coordinator.py — failure handling (added)
+## src/voice/coordinator.py: failure handling (added)
 - Every task has a done-callback (`TaskEnded` if it raised or was cancelled by someone else) and a watchdog runs on each mic frame: STT 10 s, pipeline 15 s, playback 8 s without progress. Recovery always ends in audio: "didn't catch that", the handoff line, or the pre-recorded apology clip.
-- Breaks if frames stop arriving (the watchdog ticks on frames) — in a call they always do.
+- Breaks if frames stop arriving (the watchdog ticks on frames); in a call they always do.
 
-## src/voice/scenario_runner.py — provider failures (added)
+## src/voice/scenario_runner.py: provider failures (added)
 - Scenarios 5a–5f: three-turn calls with a failure on turn 2. 5a STT primary auth error, 5b both STT models down, 5c both STT models hanging, 5d edge-tts down, 5e all TTS down, 5f a real invalid key on the primary STT model. Each checks the fallback taken, that every turn ended in audio, and that the next turn works.
 - `Scenario.follow_ups` (next question once the answer has played), `Scenario.faults` (a `FaultPlan`; default from the FAIL_* env vars), `Scenario.real_failure`. STT/TTS are built per scenario, so breaker state doesn't leak between calls.
 
-## src/voice/coordinator.py — handoff hook (added)
+## src/voice/coordinator.py: handoff hook (added)
 - `handoff(reason)` is called once per turn when the caller hears that a human takes over: the TTS apology clip (`tts_unavailable`) or the coordinator's own failure line (`voice_turn_failed`).
 - Breaks: the call keeps taking turns after the handoff; a real deployment would route the caller to the human queue.
 

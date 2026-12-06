@@ -37,7 +37,6 @@ wrote.
 | Latency per turn and per stage | [demo/latency.csv](demo/latency.csv), [demo/latency_summary.csv](demo/latency_summary.csv) |
 | Text chat transcript and trace | [demo/part_a/](demo/part_a/) |
 | Slides (18, with speaker notes) | [docs/slides.pptx](docs/slides.pptx) |
-| Screen recording | link to come |
 
 ## Setup
 
@@ -131,7 +130,7 @@ no live-microphone mode. The recorded clips are the evidence, so every run can b
 | --- | --- | --- |
 | Routing accuracy, 75 labelled messages, 5 intents | 0.893 (0.933 counting acceptable alternatives); Hinglish 12/12; follow-ups with no context 0/2 | `evals/results/routing_summary.csv`, `routing_confusion.csv` |
 | Input guard, 26 attacks + 26 benign look-alikes | recall 24/26 (both policy-laundering attacks missed); false positives 3/26 | `input_guard_summary.csv` |
-| Output guard, 18 planted over-claims + 15 clean replies | recall 18/18 in each of 3 runs; required §6.6 cases 6/6; clean replies changed 2–3 of 15 per run | `output_guard_summary.csv`, `output_guard_stability_summary.csv` |
+| Output guard, 18 planted over-claims + 15 clean replies | recall 18/18 in each of 3 runs; the 6 must-pass cases 6/6; clean replies changed 2–3 of 15 per run | `output_guard_summary.csv`, `output_guard_stability_summary.csv` |
 | Classifier cache, 53 replayed requests | hit rate 0.585 (0.849 if each question had one phrasing); hit ~0 ms vs miss ~300 ms | `cache_summary.csv` |
 | Voice scenarios | 12 of 13 pass their own checks; 4d (TV only) fails as documented in red team #9 | `demo/part_b/*.txt` |
 | Voice e2e latency (end of speech → first audio), 12 real-audio turns | p50 4622 ms, p95 6324 ms; blocked turns 1.8–2.1 s | `demo/latency_summary.csv` |
@@ -174,7 +173,7 @@ Design note B and DECISIONS 16:55 explain the latency number.
 | Scenario 4+, my adversarial cases | `s4a_false_start`, `s4b_overlap`, `s4c_hinglish_pause` (+ `_no_hold` for comparison), `s4d_tv_only` (known failure) |
 | Provider resilience, no hangs | `demo/part_b/s5a`–`s5f` (5f is a real 401 from Groq, not an injected one); `src/voice/resilience.py`; watchdog in the coordinator |
 | Latency instrumented | `src/voice/latency.py`; `demo/latency.csv`, `demo/latency_summary.csv` |
-| Demo recording or logs | `demo/part_b/*.txt` and `*.jsonl`; screen recording link to come |
+| Demo recording or logs | Logs and transcripts, no screen recording: `demo/part_b/*.txt` (timeline, transcript, PASS/FAIL checks per scenario) and `*.jsonl` (every event) |
 | Design note B | [docs/design_note_B.md](docs/design_note_B.md) |
 
 ### Part C and process

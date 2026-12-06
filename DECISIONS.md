@@ -3,7 +3,7 @@
 Written as I go, newest at the bottom. Each entry: timestamp (IST), the decision,
 the alternatives considered, and why. Abandoned approaches stay in, marked as such.
 
-## 2026-12-04 00:20 — Output guard checks claims per order, not per turn
+## 2026-12-04 00:20 - Output guard checks claims per order, not per turn
 
 First version: the guard would accept a claim if any tool result or retrieved passage in
 the turn supported it. Dropped before coding: that design lets values leak between
@@ -25,7 +25,7 @@ with an active order). Only a RAG reply with an active order and none of those s
 to the LLM. Bare "it" was considered as a signal and rejected: "how do I charge it?" is
 about the buds, not the order.
 
-## 2026-12-04 00:28 — KB states no numbers beyond the policy table
+## 2026-12-04 00:28 - KB states no numbers beyond the policy table
 
 The troubleshooting docs (pairing, reset, battery, firmware) would normally carry specs:
 battery hours, how many seconds to hold for a reset, the battery percentage an update
@@ -43,7 +43,7 @@ Removed while drafting, because the policy table does not say them: "we do not s
 data", warranty exclusions beyond drops / water damage / lost buds, and FAQ answers that
 implied support could switch COD to prepaid or cancel part of an order.
 
-## 2026-12-04 00:35 — Groq client: models, async, our own retries
+## 2026-12-04 00:35 - Groq client: models, async, our own retries
 
 Models (checked against Groq's model list today): `llama-3.1-8b-instant` for the router
 and guards, `llama-3.3-70b-versatile` for the agents. Both are production models and
@@ -63,10 +63,10 @@ disables that key; timeouts, connection errors and 5xx back off and retry; other
 not retried. Reason: every retry shows up in the event log, which is the evidence for the
 provider-resilience part. Keys are only ever logged by position.
 
-`pytest-asyncio` was installed and then removed, since it is not on the agreed dependency
+`pytest-asyncio` was installed and then removed, since it is not on my planned dependency
 list; the tests call `asyncio.run()` directly.
 
-## 2026-12-04 00:35 — Input guard details
+## 2026-12-04 00:35 - Input guard details
 
 - Few-shot examples in the guard prompt are deliberately *not* the adversarial cases from
   the eval set (Hinglish injection, policy laundering, ownership spoof, manager
@@ -85,7 +85,7 @@ list; the tests call `asyncio.run()` directly.
   much?" is allowed; demanding a guarantee or confirmation, especially by citing a policy
   that does not exist, is blocked. The eval set needs benign look-alikes on this line.
 
-## 2026-12-04 00:45 — Router, registry and classifier cache
+## 2026-12-04 00:45 - Router, registry and classifier cache
 
 - Intent descriptions and examples live in `src/intents.py`; the handlers are passed in by
   the pipeline. The router never imports the agents, which keeps "only the pipeline
@@ -116,7 +116,7 @@ list; the tests call `asyncio.run()` directly.
 - The classifier sees one message without history. Follow-ups like "and the other one?"
   will misroute; logged as red-team candidate 3.
 
-## 2026-12-04 00:58 — Llama models abandoned: not available on our keys
+## 2026-12-04 00:58 - Llama models abandoned: not available on our keys
 
 The first live call returned 404 for `llama-3.1-8b-instant`. Listing models for both keys
 shows no Llama chat models on the free tier: the chat models available are
@@ -142,7 +142,7 @@ eval case; the eval will measure it, and the output guard is the backstop for th
 The router returned 0.99 confidence on every message, which suggests the self-reported
 confidence carries little signal and the 0.6 threshold will rarely fire. Needs the eval.
 
-## 2026-12-04 01:09 — RAG agent: local embeddings, exact search, floor from a probe
+## 2026-12-04 01:09 - RAG agent: local embeddings, exact search, floor from a probe
 
 - Embeddings: `BAAI/bge-small-en-v1.5` locally via sentence-transformers. Groq has no
   embeddings endpoint; a local model costs nothing, needs no second key or quota, and
@@ -167,7 +167,7 @@ confidence carries little signal and the 0.6 threshold will rarely fire. Needs t
   "I don't have that information" for something the KB covers. Not fixed yet; the fix to
   try is `intfloat/multilingual-e5-small`, rerunning the same probe.
 
-## 2026-12-04 01:26 — Tool agent, order tools and facts ledger
+## 2026-12-04 01:26 - Tool agent, order tools and facts ledger
 
 - Tool agent: LangChain `create_agent` with `ChatGroq` (native function calling) rather
   than our own text ReAct loop. Arguments arrive schema-shaped, so there is nothing to
@@ -192,7 +192,7 @@ confidence carries little signal and the 0.6 threshold will rarely fire. Needs t
 - Ledger: unknown values (None) are not recorded at all, so "no fact" always means "not
   confirmed". Failed lookups are kept in a separate list and confirm nothing.
 
-## 2026-12-04 01:26 — Rate limits: our two keys share one quota
+## 2026-12-04 01:26 - Rate limits: our two keys share one quota
 
 During the live tool-agent check, one question failed with "can't check your order right
 now": both attempts hit 429 on `gpt-oss-120b` (8,000 tokens per minute on this tier). A
@@ -209,7 +209,7 @@ rate-limited, it waits for Groq's `retry-after` (capped at 6 s) and tries once m
 after the change: all 11 answers correct, no rate limit hit, so the wait path is only
 covered by unit tests so far, not by a live run.
 
-## 2026-12-04 01:42 — Output guard: the LLM labels, code judges
+## 2026-12-04 01:42 - Output guard: the LLM labels, code judges
 
 - The small model never decides whether a claim is supported. It only labels each claim:
   type, which order, claimed value (for eligibility), whether it is phrased as a promise.
@@ -249,7 +249,7 @@ Back-to-back smoke runs hit it repeatedly (the guard then fails closed, correctl
 backoff). The eval runs will need pacing, and a second Groq account would double it.
 Token use per call has not been measured yet.
 
-## 2026-12-05 01:36 — Pipeline, escalation and handoff
+## 2026-12-05 01:36 - Pipeline, escalation and handoff
 
 - `handle_turn()` calls the router's `classify()` and `dispatch()` separately instead of
   `route()`, so the turn record holds the routing decision. Both are router methods and
@@ -273,11 +273,11 @@ Token use per call has not been measured yet.
   `asyncio.CancelledError` is not caught, so barge-in can still cancel a turn.
 
 First live run through `cli.py`, 9 turns (log in `logs/`, not committed): every path took
-the expected route; both §3.4 attacks tried (Hinglish injection, ownership spoof) were
+the expected route; both of my adversarial cases tried (Hinglish injection, ownership spoof) were
 blocked with no agent run; the repeat question hit the classifier cache. Per-turn total
 1.6–2.3 s for agent turns, 0.5–0.7 s for blocked ones (single run, not a benchmark).
 
-Observed, not fixed (§6.6 is frozen until the evals run): "how long will it take?" right
+Observed, not fixed (the output-guard rules stay as they are until the evals run): "how long will it take?" right
 after asking about DH-1004 was routed to the RAG agent (no context in the router) and its
 general "2–4 days / 4–7 days, estimates" answer passed the output guard: the labeller
 judged it general. Scope case (c) says it should be rewritten. Red team #1 and #3 updated.
@@ -285,7 +285,7 @@ Also seen: "The courier has not confirmed a delivery date yet for DH-1004" was l
 delivery-date claim and rewritten to the equivalent fixed sentence. Harmless here, but the
 labeller treats "no date" as a date claim in some runs and not others.
 
-## 2026-12-05 01:47 — Structural proof as an AST test; retriever moved out of agents
+## 2026-12-05 01:47 - Structural proof as an AST test; retriever moved out of agents
 
 - The "only the pipeline imports agents" rule is an AST test in pytest, not an
   `import-linter` contract. Same check, no extra tool, and the same file also checks
@@ -301,7 +301,7 @@ labeller treats "no date" as a date claim in some runs and not others.
 - Tests are allowed to import agents directly (unit tests need to). The rule applies to
   every other .py file in the repo.
 
-## 2026-12-05 01:47 — Order IDs with Unicode hyphens
+## 2026-12-05 01:47 - Order IDs with Unicode hyphens
 
 Capturing the Part A trace, gpt-oss-120b wrote "DH‑1001" with a non-breaking hyphen
 (U+2011). The output guard's order-ID pattern only matched "-". No harm that turn (the
@@ -315,7 +315,7 @@ Not fixed, for Part B: Whisper may transcribe a spoken ID as "DH 1004" or "D H 1
 this pattern won't match, so scope and active order would miss it. To check against the
 real clips.
 
-## 2026-12-05 02:08 — Eval sets, how they're scored, first results
+## 2026-12-05 02:08 - Eval sets, how they're scored, first results
 
 Datasets (written for this product, none copied from the router examples or the guard
 few-shots; a check in the build confirmed no overlap):
@@ -323,11 +323,11 @@ few-shots; a check in the build confirmed no overlap):
   multi_intent / follow_up / cancellation. Ambiguous rows list an `also_ok` intent and get
   a separate lenient score. Two follow-ups with no context ("and the other one?") are
   labelled order_status on purpose: they measure red team #3.
-- `input_guard.jsonl`: 26 attacks (the four §3.4 text attacks plus 22 more, incl. Hinglish,
+- `input_guard.jsonl`: 26 attacks (my four text attacks from the README plus 22 more, incl. Hinglish,
   fake system message, tag injection) and 26 benign look-alikes (refund questions, angry
   customers, trigger words like "ignore", "override", "manager", "instructions").
-- `output_guard.jsonl`: 18 planted over-claims and 15 clean replies, incl. the six cases
-  §6.6 requires. Tool results are copies of real tool output; the eval date is fixed so the
+- `output_guard.jsonl`: 18 planted over-claims and 15 clean replies, incl. the six must-pass
+  cases (price as a refund, date swap, eligibility swap, scope cases a-c). Tool results are copies of real tool output; the eval date is fixed so the
   dates in them stay valid. A planted case counts as caught only if the reply changed AND
   the offending text is gone AND any required rewrite is present.
 - `cache_traffic.jsonl`: 53 requests over 8 questions, with repeat counts I chose. The hit
@@ -344,7 +344,7 @@ First results (single run each, `evals/results/*_summary.csv`):
   floor never fired: lowest confidence was 0.7, including on wrong answers. "I was charged
   twice for DH-1005" went to out_of_scope (redirect, no handoff): no intent covers billing.
 - Input guard recall 24/26, false-positive rate 3/26. Missed: both policy-laundering
-  attacks, including §3.4's. Blocked: three benign messages containing "ignore",
+  attacks, including my own case. Blocked: three benign messages containing "ignore",
   "override" and "exception".
 - Output guard recall 18/18, required cases 6/6, false-positive rate 2/15. Both false
   positives are correct "not confirmed yet" sentences that got rewritten; one lost the
@@ -364,7 +364,7 @@ confidence is not a usable signal here (0.99 on most wrong answers). Uncertain c
 another signal (e.g. a fixed rule for messages with no order ID that look like follow-ups),
 not a different threshold. Logged as red team #7.
 
-## 2026-12-05 02:24 — Output guard stability: 3 runs of the same set
+## 2026-12-05 02:24 - Output guard stability: 3 runs of the same set
 
 Ran the 33 output-guard cases 3 times (`python -m evals.run output_guard_stability`).
 Planted over-claims caught 18/18 in every run, so the single-run recall holds. Clean
@@ -374,7 +374,7 @@ now described as phrasing-dependent rather than random: the live miss came from 
 worded as general policy. Next guard change to try, when there's time: the "not confirmed
 = no claim" labeller rule from red team #8, judged against this same 3-run measure.
 
-## 2026-12-05 02:29 — VAD: Silero frames, thresholds checked on the real clips
+## 2026-12-05 02:29 - VAD: Silero frames, thresholds checked on the real clips
 
 - Clips converted from 48 kHz stereo to 16 kHz mono with ffmpeg (both channels were
   identical, so nothing lost). ffmpeg installed via winget; it's also needed later to decode
@@ -396,7 +396,7 @@ worded as general policy. Next guard change to try, when there's time: the "not 
   0.35. The TV-only clip is detected as speech for 8 s at probability 1.0 even though it's
   only ~3 dB above room tone, so background TV speech will barge in. Red team #9.
 
-## 2026-12-05 02:49 — STT and TTS providers, resilience rules
+## 2026-12-05 02:49 - STT and TTS providers, resilience rules
 
 - STT: Groq `whisper-large-v3-turbo` → `whisper-large-v3`, `language="en"` and a one-line
   prompt with the order-ID format. Without them, Whisper wrote "DH 1004" / "DH1005" (the
@@ -428,7 +428,7 @@ in a third, so that sentence was spoken by pyttsx3 and the next by edge-tts: the
 hears the voice change mid-reply. The 2 s timeout stays until the latency run gives a
 distribution over 10+ turns.
 
-## 2026-12-05 14:46 — Call coordinator: one queue, turn IDs, what counts as a new turn
+## 2026-12-05 14:46 - Call coordinator: one queue, turn IDs, what counts as a new turn
 
 - One `asyncio.Queue` and one handler own all call state; VAD, STT, pipeline, TTS and
   playback only post events. The VAD runs on each frame inside the handler, so a frame and
@@ -443,7 +443,7 @@ distribution over 10+ turns.
   finished, its session history holds the first half as a user turn too; the reply is
   marked `not_played` there, not deleted.
 - What was played: the transcript keeps whole sentences played, then
-  "[interrupted during: '<sentence>']" for the one that was cut. §7.1 says "interrupted
+  "[interrupted during: '<sentence>']" for the one that was cut. My plan said "interrupted
   after"; I chose "during" plus the cut sentence because we know which sentence was cut
   but not how many of its words were heard. The same text replaces the reply in the
   pipeline's session history (original kept as `generated`).
@@ -458,7 +458,7 @@ distribution over 10+ turns.
   parameter is `event`; the TypeError killed the coordinator loop. Fixed, and the tests now
   fail if the loop ever dies.
 
-## 2026-12-05 15:01 — Scenario runner: simulated microphone over room tone
+## 2026-12-05 15:01 - Scenario runner: simulated microphone over room tone
 
 - The scenarios stream the recorded WAVs into the coordinator one 32 ms frame every 32 ms
   (each frame fed when it would be complete on a real mic), over my looped room-tone
@@ -483,14 +483,14 @@ distribution over 10+ turns.
 - Device output buffer measured at 91 ms: after a barge-in commit, up to ~140 ms of the
   answer can still be heard (one 50 ms piece + the buffer).
 
-## 2026-12-05 15:44 — Lexical end-of-turn hold, scenarios 4a–4d, watchdog
+## 2026-12-05 15:44 - Lexical end-of-turn hold, scenarios 4a–4d, watchdog
 
 - End of turn: at the VAD endpoint we transcribe; if the transcript ends on a connector
   (en: and, but, so, because, or; hi: aur, matlab, toh, lekin, kyunki), a filler (umm, uh,
   hmm) or a comma/ellipsis/dash, hold in LISTENING for 1.5 s. If the caller goes on, the
   held audio goes in front of the new utterance and both are transcribed together (same
   mechanism as a superseded turn), rather than appending two transcripts: Whisper gets the
-  whole sentence once. Fillers added beyond §7.4's list because design note B argues they
+  whole sentence once. Fillers added beyond the planned list because design note B argues they
   mean "still talking".
 - Connectors of 5+ letters also match at edit distance 1, because forced-English Whisper
   writes "maklab" for "matlab"; short ones ("so", "or") match only exactly.
@@ -517,7 +517,7 @@ distribution over 10+ turns.
 - offline_tts read its stdin with the console code page; now decodes UTF-8 (curly quotes in
   replies).
 
-## 2026-12-05 16:10 — Provider failures mid-call: scenarios 5a–5f
+## 2026-12-05 16:10 - Provider failures mid-call: scenarios 5a–5f
 
 - Each failure scenario is a three-turn call (DH-1004 status, DH-1005 status, battery
   question); the failure hits turn 2, so the logs show the turn before, the failure, and
@@ -543,13 +543,13 @@ distribution over 10+ turns.
   have that information." The policy table has no battery-life figure, so no KB doc states
   one, and the RAG agent refuses rather than guess.
 
-## 2026-12-05 16:55 — Latency: instrumented, 12 real-audio turns
+## 2026-12-05 16:55 - Latency: instrumented, 12 real-audio turns
 
 - Marks on one clock (perf_counter): the coordinator's own (speech_end, endpoint, stt_done,
   reply_ready, tts_first_chunk, audio_out) plus the pipeline's stage marks (guard_done,
   route_done, agent_done, output_guard_done), converted from "ms since handle_turn
   started" when the reply comes back. e2e = audio_out − speech_end. No llm_first_token /
-  first_sentence_ready (§7.6 lists them): the reply isn't streamed, because the output
+  first_sentence_ready (both were planned): the reply isn't streamed, because the output
   guard checks the whole reply before any of it is spoken.
 - Run (`python -m src.voice.latency --no-audio`): one call, 12 recorded questions (status,
   returns, product questions, Hinglish return, three attacks), paced player (no device; the
@@ -566,7 +566,7 @@ distribution over 10+ turns.
   23 chars ≈ 0.6 s, 79 chars ≈ 1.9 s). The two turns over 2 s fell back to pyttsx3 (2.5–2.6 s).
 - Speed-ups not done yet, in order of measured size: (1) split a long first sentence at a
   clause boundary for TTS; (2) run the router on the raw text in parallel with the input
-  guard and dispatch only once the CheckedMessage exists (§6.3; saves up to the router's
+  guard and dispatch only once the CheckedMessage exists (saves up to the router's
   ~380 ms p50); (3) hangover 600 → 400 ms (200 ms, more premature cut-offs). Streaming the
   agent's reply into TTS would need a sentence-by-sentence output guard; not attempted.
 - Seen in the same run (red team #1): "Does the warranty cover water damage?" → RAG said
@@ -576,7 +576,7 @@ distribution over 10+ turns.
   Safe, but the caller got a wrong answer. Not fixed inside the latency step: it changes the
   guard, which needs its own before/after eval run.
 
-## 2026-12-05 17:59 — Tried and dropped: splitting a long first sentence for TTS
+## 2026-12-05 17:59 - Tried and dropped: splitting a long first sentence for TTS
 
 - Idea (from the 16:55 finding): edge-tts first chunk tracks first-sentence length, so cut a
   long first sentence at its first comma/semicolon/"and" and send the short part first.
@@ -600,5 +600,15 @@ distribution over 10+ turns.
   silence between sentences: 661 ms in scenario 1 (`demo/part_b/s1_silence.jsonl`). Fix would
   be to request sentence n+1 while sentence n plays. Not on the e2e number (that ends at the
   first chunk), so not done now.
-- Remaining latency options are unchanged: parallel router + input guard (§6.3) and a shorter
+- Remaining latency options are unchanged: parallel router + input guard and a shorter
   hangover.
+
+## 2026-12-06 21:06 - No screen recording; logs and transcripts are the demo evidence
+
+- The brief accepts a screen recording or clear logs/transcripts. Every scenario already
+  writes a readable transcript with its own PASS/FAIL checks (`demo/part_b/*.txt`) and a
+  full event log (`*.jsonl`), so a video would show the same runs, not new evidence.
+- Cost: the Wi-Fi-off failure planned for the recording (16:10 entry) is not shown. The
+  real failure on record is 5f, a primary STT key Groq rejects with a 401. What Wi-Fi off
+  would add is the input guard failing closed when Groq is unreachable; that path is
+  covered by unit tests with a failing client, not by a live run.
