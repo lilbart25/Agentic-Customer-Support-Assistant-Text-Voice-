@@ -36,7 +36,7 @@ wrote.
 | Voice scenario logs and transcripts | [demo/part_b/](demo/part_b/) |
 | Latency per turn and per stage | [demo/latency.csv](demo/latency.csv), [demo/latency_summary.csv](demo/latency_summary.csv) |
 | Text chat transcript and trace | [demo/part_a/](demo/part_a/) |
-| Slides | `docs/slides.pptx` (to come) |
+| Slides (18, with speaker notes) | [docs/slides.pptx](docs/slides.pptx) |
 | Screen recording | link to come |
 
 ## Setup
